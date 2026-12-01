@@ -39,14 +39,8 @@
       <p class="terms">
         Al continuar, aceptas los
 
-        <a href="/terminos">
-          términos de servicio
-        </a>
-
-        y la
-
-        <a href="/privacidad">
-          política de privacidad
+        <a href="#">
+          términos y condiciones.
         </a>
 
       </p>
@@ -96,7 +90,7 @@
             [value]="form.get('email')?.value"
             hidden
           />
-          
+
           <div class="password-input-wrapper">
             <label for="">Ingresa tu contraseña</label>
 
@@ -113,6 +107,14 @@
                 (click)="togglePasswordVisibility()"
               ></fa-icon>
             </div>
+
+            <a
+              routerLink="/forgot-password"
+              [state]="{ email: form.get('email')?.value }"
+              class="forgot-password"
+            >
+              ¿Olvidaste tu contraseña?
+            </a>
 
           </div>
 
@@ -131,14 +133,8 @@
       <p class="terms">
         Al continuar, aceptas los
 
-        <a href="/terminos">
-          términos de servicio
-        </a>
-
-        y la
-
-        <a href="/privacidad">
-          política de privacidad
+        <a href="#">
+          términos y condiciones.
         </a>
 
       </p>

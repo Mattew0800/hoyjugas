@@ -35,7 +35,7 @@ public class PasswordResetService {
         resetToken.setExpiryDate(LocalDateTime.now().plusMinutes(30));
         resetToken.setUsed(false);
         tokenRepository.save(resetToken);
-        String link = "http://localhost:8080/reset-password?token=" + token;
+        String link = "http://localhost:4200/reset-password?token=" + token;
         try{
            gmailService.sendPasswordResetEmail(user.getEmail(), link);
         }catch (Exception e){

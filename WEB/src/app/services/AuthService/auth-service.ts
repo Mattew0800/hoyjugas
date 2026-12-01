@@ -60,6 +60,22 @@ export class AuthService {
     return this.http.post<RegisterRequestDTO>(`${this.API_URL}/register`,user);
   }
 
+  forgotPassword(email: string): Observable<string> {
+    return this.http.post(
+      `${this.API_URL}/forgot-password`,
+      { email },
+      { responseType: 'text' }
+    );
+  }
+
+  resetPassword(token: string, newPassword: string): Observable<string> {
+    return this.http.post(
+      `${this.API_URL}/reset-password`,
+      { token, newPassword },
+      { responseType: 'text' }
+    );
+  }
+
   registerAdmin(admin: RegisterRequestDTO) {
     return this.http.post<AdminCreatedModel>(
       `${this.API_URL}/register-admin`,
@@ -82,5 +98,7 @@ export class AuthService {
       })
     );
   }
+
+
 
 }

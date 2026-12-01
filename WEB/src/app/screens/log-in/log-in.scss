@@ -244,3 +244,16 @@ body,html{
 }
 
 
+.forgot-password {
+  color: #c9a15c;
+  font-size: 14px;
+  text-align: right;
+  margin-top: 8px;
+  cursor: pointer;
+  font-weight: 400;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}

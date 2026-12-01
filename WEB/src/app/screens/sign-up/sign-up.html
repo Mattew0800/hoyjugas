@@ -27,18 +27,25 @@
       <form [formGroup]="form" class="form-section">
 
         <div class="input-group">
-          <label>Ingresa tu nombre completo</label>
+          <label>Nombre completo</label>
 
-          <input
-            type="text"
-            placeholder="Nombre completo"
-            name="name"
-            autocomplete="name"
-            formControlName="name"
-            [class.input-error]="form.get('name')?.invalid && form.get('name')?.touched"
-          />
+          <div class="input-wrapper">
+            <input
+              type="text"
+              placeholder="Jonatan Baute"
+              name="name"
+              (blur)="trimName()"
+              autocomplete="name"
+              formControlName="name"
+              [class.input-valid]="isFieldValid('name')"
+              [class.input-error]="isFieldInvalid('name')"
+            />
+            @if(isFieldValid('name')) {
+              <span class="valid-check" aria-label="Nombre válido">✓</span>
+            }
+          </div>
 
-          @if(form.get('name')?.invalid && form.get('name')?.touched) {
+          @if(isFieldInvalid('name')) {
             @if(form.get('name')?.errors?.['required']) {
               <span class="error-message">El nombre es requerido</span>
             }
@@ -55,19 +62,25 @@
         </div>
 
         <div class="input-group">
-          <label>Ingresa tu número</label>
+          <label>Número de teléfono</label>
 
-          <input
-            type="text"
-            placeholder="Número de celular"
-            formControlName="phone"
-            name="phone"
-            autocomplete="tel"
-            inputmode="numeric"
-            [class.input-error]="form.get('phone')?.invalid && form.get('phone')?.touched"
-          />
+          <div class="input-wrapper">
+            <input
+              type="text"
+              placeholder="2235292143"
+              formControlName="phone"
+              name="phone"
+              autocomplete="tel"
+              inputmode="numeric"
+              [class.input-valid]="isFieldValid('phone')"
+              [class.input-error]="isFieldInvalid('phone')"
+            />
+            @if(isFieldValid('phone')) {
+              <span class="valid-check" aria-label="Teléfono válido">✓</span>
+            }
+          </div>
 
-          @if(form.get('phone')?.invalid && form.get('phone')?.touched) {
+          @if(isFieldInvalid('phone')) {
             @if(form.get('phone')?.errors?.['required']) {
               <span class="error-message">El teléfono es requerido</span>
             }
@@ -81,18 +94,24 @@
         </div>
 
         <div class="input-group">
-          <label>Ingresa tu DNI</label>
+          <label>DNI</label>
 
-          <input
-            type="text"
-            placeholder="Documento Nacional de Identidad"
-            formControlName="dni"
-            name="dni"
-            autocomplete="off"
-            [class.input-error]="form.get('dni')?.invalid && form.get('dni')?.touched"
-          />
+          <div class="input-wrapper">
+            <input
+              type="text"
+              placeholder="26135948"
+              formControlName="dni"
+              name="dni"
+              autocomplete="off"
+              [class.input-valid]="isFieldValid('dni')"
+              [class.input-error]="isFieldInvalid('dni')"
+            />
+            @if(isFieldValid('dni')) {
+              <span class="valid-check" aria-label="DNI válido">✓</span>
+            }
+          </div>
 
-          @if(form.get('dni')?.invalid && form.get('dni')?.touched) {
+          @if(isFieldInvalid('dni')) {
             @if(form.get('dni')?.errors?.['required']) {
               <span class="error-message">El DNI es requerido</span>
             }
@@ -106,18 +125,24 @@
         </div>
 
         <div class="input-group">
-          <label>Ingresa tu email</label>
+          <label>Email <span id="email-note">(con este correo podrás recuperar tu cuenta)</span></label>
 
-          <input
-            type="email"
-            placeholder="nombre@email.com"
-            formControlName="email"
-            name="email"
-            autocomplete="email"
-            [class.input-error]="form.get('email')?.invalid && form.get('email')?.touched"
-          />
+          <div class="input-wrapper">
+            <input
+              type="email"
+              placeholder="ejemplo@gmail.com"
+              formControlName="email"
+              name="email"
+              autocomplete="email"
+              [class.input-valid]="isFieldValid('email')"
+              [class.input-error]="isFieldInvalid('email')"
+            />
+            @if(isFieldValid('email')) {
+              <span class="valid-check" aria-label="Email válido">✓</span>
+            }
+          </div>
 
-          @if(form.get('email')?.invalid && form.get('email')?.touched) {
+          @if(isFieldInvalid('email')) {
             @if(form.get('email')?.errors?.['required']) {
               <span class="error-message">El email es requerido</span>
             }
@@ -131,18 +156,24 @@
         </div>
 
         <div class="input-group">
-          <label>Ingresa tu contraseña</label>
+          <label>Contraseña</label>
 
-          <input
-            type="password"
-            placeholder="Contraseña"
-            formControlName="password"
-            name="password"
-            autocomplete="new-password"
-            [class.input-error]="form.get('password')?.invalid && form.get('password')?.touched"
-          />
+          <div class="input-wrapper">
+            <input
+              type="password"
+              placeholder="Aj#9fo1U@23"
+              formControlName="password"
+              name="password"
+              autocomplete="new-password"
+              [class.input-valid]="isFieldValid('password')"
+              [class.input-error]="isFieldInvalid('password')"
+            />
+            @if(isFieldValid('password')) {
+              <span class="valid-check" aria-label="Contraseña válida">✓</span>
+            }
+          </div>
 
-          @if(form.get('password')?.invalid && form.get('password')?.touched) {
+          @if(isFieldInvalid('password')) {
             @if(form.get('password')?.errors?.['required']) {
               <span class="error-message">La contraseña es requerida</span>
             }
@@ -153,16 +184,22 @@
         </div>
 
         <div class="input-group">
-          <label>Confirma tu contraseña</label>
+          <label>Confirmar contraseña</label>
 
-          <input
-            type="password"
-            placeholder="Vuelva a poner su contraseña"
-            formControlName="confirmPassword"
-            [class.input-error]="form.get('confirmPassword')?.invalid && form.get('confirmPassword')?.touched"
-          />
+          <div class="input-wrapper">
+            <input
+              type="password"
+              placeholder="Aj#9fo1U@23"
+              formControlName="confirmPassword"
+              [class.input-valid]="isFieldValid('confirmPassword')"
+              [class.input-error]="isFieldInvalid('confirmPassword')"
+            />
+            @if(isFieldValid('confirmPassword')) {
+              <span class="valid-check" aria-label="Confirmación de contraseña válida">✓</span>
+            }
+          </div>
 
-          @if(form.get('confirmPassword')?.invalid && form.get('confirmPassword')?.touched) {
+          @if(isFieldInvalid('confirmPassword')) {
             @if(form.get('confirmPassword')?.errors?.['required']) {
               <span class="error-message">Confirmar contraseña es requerido</span>
             }
@@ -187,10 +224,12 @@
             [class.checkbox-error]="form.get('terms')?.invalid && form.get('terms')?.touched"
           />
           <label
+            
             for="check"
             [class.label-error]="form.get('terms')?.invalid && form.get('terms')?.touched"
+            
           >
-            Términos y condiciones
+            Acepto los <a class="terms" [class.terms-error]="form.get('terms')?.invalid && form.get('terms')?.touched" href="">términos y condiciones</a>
           </label>
 
 

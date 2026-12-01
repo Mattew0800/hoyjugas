@@ -9,9 +9,9 @@
 
   <div class="bookings-list">
     <div class="booking-card">
-      <div class="card-stripe" [class.stripe--paid]="b.paymentStatus?.toLowerCase() === 'paid'"
-        [class.stripe--deposit]="b.paymentStatus?.toLowerCase() === 'deposit'"
-        [class.stripe--pending]="b.paymentStatus?.toLowerCase() !== 'paid' && b.paymentStatus?.toLowerCase() !== 'deposit'">
+      <div class="card-stripe" [class.stripe--paid]="b.paymentStatus.toLowerCase() === 'paid'"
+        [class.stripe--deposit]="b.paymentStatus.toLowerCase() === 'deposit'"
+        [class.stripe--pending]="b.paymentStatus.toLowerCase() !== 'paid' && b.paymentStatus.toLowerCase() !== 'deposit'">
       </div>
       <div class="card-body">
         <div class="booking-header">

@@ -2,6 +2,8 @@ import { Routes } from '@angular/router';
 import {LogIn} from './screens/log-in/log-in';
 import {Onboarding} from './screens/onboarding/onboarding';
 import {SignUp} from './screens/sign-up/sign-up';
+import {ForgotPasswordComponent} from './screens/forgot-password/forgot-password.component';
+import {ResetPasswordComponent} from './screens/reset-password/reset-password.component';
 import {Error} from './screens/error/error';
 import {SplashComponent} from './screens/splash/splash';
 import {Home} from './screens/home/home';
@@ -37,6 +39,8 @@ export const routes: Routes = [
   {path:'onboarding', component:Onboarding,canActivate: [guestGuard]},
   {path:'sign-in', component:LogIn,canActivate: [guestGuard]},
   {path:'sign-up', component:SignUp,canActivate: [guestGuard]},
+  {path:'forgot-password', component:ForgotPasswordComponent, canActivate: [guestGuard]},
+  {path:'reset-password', component:ResetPasswordComponent, canActivate: [guestGuard]},
   {path:'home', component: Home, canActivate: [authGuard]},
   {path:'booking', component: Booking, canActivate: [authGuard]},
   {path:'field-schedule/date-selection', component: FieldSchedule, canActivate: [authGuard]},
