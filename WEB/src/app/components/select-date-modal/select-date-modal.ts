@@ -80,7 +80,6 @@ export class SelectDateModal {
     } else {
       this.currentMonth--;
     }
-    this.selectedDay = null;
   }
 
   nextMonth(): void {
@@ -90,7 +89,6 @@ export class SelectDateModal {
     } else {
       this.currentMonth++;
     }
-    this.selectedDay = null;
   }
 
   // ── Emisión ───────────────────────────────────────────────────────

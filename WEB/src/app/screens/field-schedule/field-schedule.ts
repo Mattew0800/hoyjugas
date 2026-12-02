@@ -156,7 +156,14 @@ export class FieldSchedule implements OnInit {
     this.bookingState.patch({ startDateTime: dateOnlyString });
 
 
-    this.router.navigate(['/field-schedule/time-selection']);
+
+
+    this.router.navigate(['/field-schedule/time-selection'], {
+      queryParams: {
+        spaceId: this.bookingState.snapshot.spaceId,
+        date: dateOnlyString
+      }
+    });
   }
 
   // ── Modal ─────────────────────────────────────────────────────────

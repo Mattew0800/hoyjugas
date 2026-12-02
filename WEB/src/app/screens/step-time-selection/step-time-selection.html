@@ -42,13 +42,15 @@
   <!-- 4. Time Slots Grid -->
   <div class="time-grid">
     @for (slot of currentSlots; track slot.label) {
-      <div
+      <button
+        type="button"
         class="time-card"
         [class.active]="slot.label === selectedSlotKey"
-        [class.disabled]="slot.disabled"
+        [class.disabled]="slot.disabled || isLoadingAvailability || !availabilityLoaded"
+        [disabled]="slot.disabled || isLoadingAvailability || !availabilityLoaded"
         (click)="selectSlot(slot)">
         {{ slot.label }}
-      </div>
+      </button>
     }
   </div>
 
@@ -58,7 +60,7 @@
       class="btn-primary"
       [disabled]="!selectedSlot"
       (click)="goToPayment()">
-      Continuar
+      <span>Continuar</span>
     </button>
   </div>
 </section>

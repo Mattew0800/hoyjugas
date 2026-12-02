@@ -23,3 +23,11 @@ app-root {
   min-height: 100dvh;
   overflow: visible;
 }
+
+button:disabled {
+  opacity: 0.55;
+  background-color: #9c9c9c !important;
+  color: #f5f5f5 !important;
+  border-color: #9c9c9c !important;
+  cursor: not-allowed;
+}

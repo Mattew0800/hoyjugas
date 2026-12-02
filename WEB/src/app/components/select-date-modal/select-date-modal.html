@@ -24,16 +24,18 @@
           @if (cell.day === null) {
             <span class="day empty"></span>
           } @else {
-            <span
+            <button
+              type="button"
               class="day"
               [class.selected]="isSelected(cell.day)"
               [class.past]="isPast(cell.day)"
+              [disabled]="isPast(cell.day)"
               (click)="selectDay(cell.day)">
               {{ cell.day }}
               @if (cell.hasSlots && !isPast(cell.day)) {
                 <span class="dot"></span>
               }
-            </span>
+            </button>
           }
         }
       </div>

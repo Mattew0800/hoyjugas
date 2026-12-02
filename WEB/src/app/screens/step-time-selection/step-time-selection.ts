@@ -1,11 +1,12 @@
 import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
-import { Subject, takeUntil } from 'rxjs';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Subject, takeUntil, map, distinctUntilChanged } from 'rxjs';
 import { Header } from '../header/header';
 import { BottomNavbar } from '../bottom-navbar/bottom-navbar';
 import { BookingStateService } from '../../services/BookingStateService/booking-state-service';
 import { BookingService } from '../../services/BookingService/booking-service';
+import {CustomValidators} from '../../validators/custom-validators';
 
 type Tab = 'mañana' | 'tarde' | 'noche';
 
@@ -59,25 +60,83 @@ export class StepTimeSelection implements OnInit, OnDestroy {
     tarde: DEFAULT_SLOTS.tarde.map(slot => ({ ...slot })),
     noche: DEFAULT_SLOTS.noche.map(slot => ({ ...slot })),
   };
+  isLoadingAvailability = false;
+  availabilityLoaded = false;
 
   private bookingStateService = inject(BookingStateService);
   private readonly destroy$ = new Subject<void>();
   bookingService = inject(BookingService);
+  private route = inject(ActivatedRoute);
 
   constructor(private router: Router) { }
 
-  ngOnInit() {
+  ngOnInit(): void {
+
+    this.route.queryParamMap
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(params => {
+        const spaceIdParam = params.get('spaceId');
+        const date = params.get('date');
+        const spaceId = Number(spaceIdParam);
+
+
+
+        if (
+          !spaceIdParam ||
+          !Number.isInteger(spaceId) ||
+          spaceId <= 0 ||
+          !CustomValidators.isValidDateOnly(date)
+        ) {
+
+
+          this.bookingStateService.reset();
+          this.router.navigate(['/field-schedule/date-selection']);
+          return;
+        }
+
+        this.bookingStateService.patch({
+          spaceId,
+          startDateTime: date
+        });
+
+        this.restoreSpaceInfo(spaceId);
+      });
+
+    // mantiene actualizada la info visual del componente
     this.bookingStateService.draft$
       .pipe(takeUntil(this.destroy$))
       .subscribe((draft) => {
-        this.fieldName = [draft.spaceName, draft.spaceType].filter(Boolean).join(' • ') || 'Cancha';
+        this.fieldName = [draft.spaceName, draft.spaceType]
+          .filter(Boolean)
+          .join(' • ') || 'Cancha';
+
         this.selectedDateText = this.formatSelectedDate(draft.startDateTime);
-        if (draft.spaceId && draft.startDateTime) {
+      });
+
+
+    // consulta disponibilidad unicamente cuando cambia la cancha o la fecha
+    this.bookingStateService.draft$
+      .pipe(
+        map(draft => ({
+          spaceId: draft.spaceId,
+          date: draft.startDateTime?.split('T')[0] ?? null
+        })),
+
+        distinctUntilChanged((previous, current) =>
+          previous.spaceId === current.spaceId &&
+          previous.date === current.date
+        ),
+
+        takeUntil(this.destroy$)
+      )
+      .subscribe(({ spaceId, date }) => {
+        if (spaceId && date) {
           this.getAvailability();
         } else {
           this.resetSlots();
         }
       });
+
   }
 
   ngOnDestroy(): void {
@@ -94,9 +153,11 @@ export class StepTimeSelection implements OnInit, OnDestroy {
   }
 
   selectSlot(slot: TimeSlot): void {
-    if (slot.disabled) return;
+    if (slot.disabled || this.isLoadingAvailability || !this.availabilityLoaded) return;
+
     this.selectedSlot = slot;
     this.selectedSlotKey = slot.label;
+
     this.bookingStateService.patch({
       slotPrice: Number(slot.price ?? 0),
     });
@@ -157,8 +218,11 @@ export class StepTimeSelection implements OnInit, OnDestroy {
       tarde: DEFAULT_SLOTS.tarde.map(slot => ({ ...slot })),
       noche: DEFAULT_SLOTS.noche.map(slot => ({ ...slot })),
     };
+
     this.selectedSlot = null;
     this.selectedSlotKey = null;
+    this.isLoadingAvailability = false;
+    this.availabilityLoaded = false;
   }
 
   private getTabForHour(hour: number): Tab {
@@ -208,6 +272,8 @@ export class StepTimeSelection implements OnInit, OnDestroy {
 
     if (!draft.spaceId || !draft.startDateTime) {
       this.resetSlots();
+      this.isLoadingAvailability = false;
+      this.availabilityLoaded = false;
       return;
     }
 
@@ -215,29 +281,63 @@ export class StepTimeSelection implements OnInit, OnDestroy {
       ? draft.startDateTime.split('T')[0]
       : draft.startDateTime;
 
+    // Comienza una nueva consulta.
+    this.isLoadingAvailability = true;
+    this.availabilityLoaded = false;
+
+    // La selección anterior ya no es válida.
+    this.selectedSlot = null;
+    this.selectedSlotKey = null;
+
     this.bookingService.getAvailability(draft.spaceId, dateOnly).subscribe({
       next: (slots) => {
         this.allSlots = this.buildAvailabilityFromResponse(slots);
+
+        this.isLoadingAvailability = false;
+        this.availabilityLoaded = true;
+
         const currentTabOptions = this.allSlots[this.activeTab];
 
-        if (this.selectedSlotKey) {
-          const existing = currentTabOptions.find((slot) => slot.label === this.selectedSlotKey && !slot.disabled);
-          this.selectedSlot = existing ?? null;
-          if (!existing) {
-            this.selectedSlotKey = null;
-          }
-        } else {
-          this.selectedSlot = null;
-        }
-
-        if (!currentTabOptions.some(slot => !slot.disabled) && this.tabs.some(tab => this.allSlots[tab].some(slot => !slot.disabled))) {
-          this.activeTab = this.tabs.find(tab => this.allSlots[tab].some(slot => !slot.disabled)) ?? this.activeTab;
+        if (
+          !currentTabOptions.some(slot => !slot.disabled) &&
+          this.tabs.some(tab => this.allSlots[tab].some(slot => !slot.disabled))
+        ) {
+          this.activeTab = this.tabs.find(
+            tab => this.allSlots[tab].some(slot => !slot.disabled)
+          ) ?? this.activeTab;
         }
       },
       error: () => {
         this.resetSlots();
+        this.isLoadingAvailability = false;
+        this.availabilityLoaded = false;
       }
     });
+  }
+
+  private restoreSpaceInfo(spaceId: number): void {
+    this.bookingService.getSpacesCard()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (spaces) => {
+          const space = spaces.find(space => space.id === spaceId);
+
+          if (!space) {
+            this.bookingStateService.reset();
+            this.router.navigate(['/field-schedule/date-selection']);
+            return;
+          }
+
+          this.bookingStateService.patch({
+            spaceName: space.name,
+            spaceType: space.type
+          });
+        },
+        error: () => {
+          // La disponibilidad puede seguir consultándose.
+          // Si falla esta petición, se mantiene el nombre genérico.
+        }
+      });
   }
 
 }

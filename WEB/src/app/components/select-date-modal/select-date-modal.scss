@@ -108,6 +108,8 @@
       border-radius: 20%;
       cursor: pointer;
       position: relative;
+      background-color: transparent;
+      border: none;
 
       &.selected {
         background-color: #CEA764;

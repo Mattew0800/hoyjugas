@@ -239,17 +239,23 @@
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: opacity 0.2s ease;
 
-  &:disabled {
-    opacity: 0.8;
-    cursor: not-allowed;
-  }
+  appearance: none;
+  -webkit-appearance: none;
 }
+
+.btn-primary:disabled {
+  background-color: #FFFFFF !important;
+  opacity: 1 !important;
+  filter: none !important;
+  cursor: not-allowed;
+}
+
+.btn-primary:disabled span {
+  color: #050505;
+  opacity: 0.4;
+}
+
 
 .btn-spinner {
   width: 16px;

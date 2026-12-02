@@ -194,6 +194,21 @@
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
+
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.btn-primary:disabled {
+  background-color: #FFFFFF !important;
+  opacity: 1 !important;
+  filter: none !important;
+  cursor: not-allowed;
+}
+
+.btn-primary:disabled span {
+  color: #050505;
+  opacity: 0.4;
 }
 
 // ── Skeleton loader ───────────────────────────────────────────────────────────
