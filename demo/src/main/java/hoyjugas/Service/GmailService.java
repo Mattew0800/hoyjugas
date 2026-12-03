@@ -97,12 +97,8 @@ public class GmailService {
         String htmlContent = """
         <div style="font-family: Arial; padding: 20px;">
             <h2>Recuperar contraseña</h2>
-            <p>Hacé click en el siguiente botón para cambiar tu contraseña:</p>
-            <a href="%s" 
-               style="background-color:#007bff;color:white;padding:10px 15px;
-               text-decoration:none;border-radius:5px;">
-               Cambiar contraseña
-            </a>
+            <p>Hacé click en el siguiente link para cambiar tu contraseña:</p>
+            <p><a href="%s" style="color:#007bff;text-decoration:underline;">Cambiar contraseña</a></p>
             <p style="margin-top:20px;">Este link expira en 30 minutos, si usted no solicitó este mail, desestimelo</p>
         </div>
         """.formatted(resetLink);

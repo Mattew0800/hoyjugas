@@ -38,8 +38,8 @@ public class ProductController {
         return ResponseEntity.ok(productService.update(dto));
     }
 
-    @PostMapping("/get")//✔
-    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/get")
+    @PreAuthorize("hasRole('EMPLOYEE')")
     public ResponseEntity<ProductDetailDTO> getProduct(@Valid @RequestBody ProductIdRequestDTO dto) {
         return ResponseEntity.ok(productService.getById(dto.getId()));
     }
