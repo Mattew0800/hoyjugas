@@ -5,6 +5,7 @@ import hoyjugas.DTO.Booking.*;
 import hoyjugas.DTO.Booking.BookingDetailRequestDTO;
 import hoyjugas.DTO.ComplexSchedule.ComplexScheduleResponseDTO;
 import hoyjugas.DTO.Payment.CompleteBookingPaymentDTO;
+import hoyjugas.DTO.Payment.PaymentStatusDTO;
 import hoyjugas.DTO.Space.SpaceCardDTO;
 import hoyjugas.DTO.Space.SpaceIdRequestDTO;
 import hoyjugas.DTO.Space.SpaceSimpleResponseDTO;
@@ -170,7 +171,7 @@ public class BookingController {
         return ResponseEntity.ok(bookingService.getPaymentStatus(dto.getId(), me.getId()));
     }
 
-    //endpoints publicos
+    //------------------------ENDPOINTS PUBLICOS----------------------------------------------------
     @GetMapping("/available-slots-today")
     public ResponseEntity<?> getAvailableSlotsToday() {
         return ResponseEntity.ok(Map.of("Turnos disponibles totales:",bookingService.countAvailableSlotsToday()));
@@ -196,9 +197,9 @@ public class BookingController {
         return ResponseEntity.ok(spaceService.getSpaceCard(dto.getSpaceId()));
     }
 
-    @GetMapping("/availability-next-30-days")
-    public ResponseEntity<AvailabilitySummaryDTO> getAvailabilityNext30Days() {
-        return ResponseEntity.ok(bookingService.getAvailabilityNext30Days());
+    @PostMapping("/availability-next-30-days")
+    public ResponseEntity<AvailabilitySummaryDTO> getAvailabilityNext30Days(@Valid @RequestBody SpaceIdRequestDTO dto) {
+        return ResponseEntity.ok(bookingService.getAvailabilityNext30Days(dto.getSpaceId()));
     }
 
     @PostMapping("/get-deposit-value")

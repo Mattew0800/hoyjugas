@@ -5,7 +5,6 @@ import hoyjugas.DTO.CashMovement.CashMovementListDTO;
 import hoyjugas.DTO.CashMovement.CashMovementSummaryDTO;
 import hoyjugas.Enum.CashMovementType;
 import hoyjugas.Model.CashMovement;
-import hoyjugas.Model.User;
 import hoyjugas.Repository.CashMovementRepository;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.io.output.ByteArrayOutputStream;
@@ -16,12 +15,10 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.Comparator;
 import java.util.List;
 import static hoyjugas.Service.FormatUtils.formatAmount;
 import static hoyjugas.Service.FormatUtils.formatEnum;
@@ -31,7 +28,6 @@ import static hoyjugas.Service.FormatUtils.formatEnum;
 public class CashMovementService {
 
     private final CashMovementRepository cashMovementRepository;
-    private final UserService userService;
 
     public Page<CashMovementListDTO> getAll(CashMovementFilterDTO dto) {
         applyDefaultDates(dto);
@@ -84,8 +80,6 @@ public class CashMovementService {
 
     private void applyDefaultDates(CashMovementFilterDTO dto) {
         LocalDateTime now = LocalDateTime.now();
-        System.out.println(dto.getDateFrom());
-        System.out.println(dto.getDateTo());
         if (dto.getDateTo() == null) {
             dto.setDateTo(now);
         }

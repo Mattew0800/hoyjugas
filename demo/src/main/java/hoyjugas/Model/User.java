@@ -46,6 +46,9 @@ public class User {
     @Column(nullable = false,length = 10)
     private Role role;
 
+    @Column(nullable = false)
+    private Boolean accountClient = false;
+
     public static User fromRegisterDTO(RegisterRequestDTO dto, PasswordEncoder encoder) {
         User user = new User();
         user.setName(dto.getName());

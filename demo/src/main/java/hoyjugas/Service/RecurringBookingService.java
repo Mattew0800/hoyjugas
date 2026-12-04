@@ -20,6 +20,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @Slf4j
@@ -56,20 +57,25 @@ public class RecurringBookingService extends BaseBookingService{
         User client = getClientOrThrow(dto.getClientId());
         Space space = getActiveSpaceOrThrow(dto.getSpaceId());
         SystemConfig config = getSystemConfig();
+        boolean onAccount = dto.getAccountBalance() != null
+                ? dto.getAccountBalance()
+                : Boolean.TRUE.equals(client.getAccountClient());
         LocalDateTime startDatetime = LocalDateTime.of(dto.getStartDate(), dto.getStartTime());
-        LocalDateTime now = LocalDateTime.now();
-        if (startDatetime.isBefore(now)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No se puede reservar en un horario que ya pasó");
+        if (startDatetime.isBefore(LocalDateTime.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "No se puede reservar en un horario que ya pasó");
         }
         LocalDate endDate = dto.getEndDate() != null
                 ? dto.getEndDate()
                 : LocalDate.of(LocalDate.now().getYear(), 12, 31);
         DayType specificDay = pricingService.resolveSpecificDayType(dto.getStartDate().getDayOfWeek());
-        boolean alreadyExists = recurringBookingRepository.existsActiveRecurring(
-                client.getId(), space.getId(), specificDay, dto.getStartTime(), RecurringStatus.ACTIVO);
-        if (alreadyExists) {
+        if (recurringBookingRepository.existsActiveRecurring(
+                client.getId(), space.getId(), specificDay, dto.getStartTime(), RecurringStatus.ACTIVO)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Ya existe un turno fijo activo para ese cliente, espacio y horario");
+        }
+        if (!onAccount && dto.getPaymentMethod() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El método de pago es obligatorio si no es cuenta corriente");
         }
         RecurringBooking recurring = new RecurringBooking();
         recurring.setClient(client);
@@ -81,6 +87,7 @@ public class RecurringBookingService extends BaseBookingService{
         recurring.setIntervalWeeks(dto.getIntervalWeeks() != null ? dto.getIntervalWeeks() : 1);
         recurring.setSlots(dto.getSlots() != null ? dto.getSlots() : 1);
         recurring.setStatus(RecurringStatus.ACTIVO);
+        recurring.setAccountBalance(onAccount);
         RecurringBooking saved = recurringBookingRepository.save(recurring);
         List<Booking> bookingsGenerated = generateBookings(saved, space);
         bookingRepository.saveAll(bookingsGenerated);
@@ -91,12 +98,18 @@ public class RecurringBookingService extends BaseBookingService{
                 bookingRepository.updateBookingNumber(b.getId(), bn);
                 b.setBookingNumber(bn);
             }
-            Booking firstBooking = bookingsGenerated.get(0);
-            BigDecimal depositAmount = calculateRecurringDeposit(1, firstBooking.getTotalAmount(), space, config);
-            Payment deposit = buildPayment(firstBooking, dto.getPaymentMethod(), depositAmount, dto.getTransactionId(), employee, PaymentType.DEPOSITO);
-            paymentRepository.save(deposit);
-            firstBooking.setPaymentStatus(calculatePaymentStatus(firstBooking.getId(), firstBooking.getTotalAmount()));
-            bookingRepository.save(firstBooking);
+            if (!onAccount) {
+                Booking first = bookingsGenerated.get(0);
+                BigDecimal depositAmount = calculateRecurringDeposit(
+                        1, first.getTotalAmount(), space, config);
+                PaymentType type = depositAmount.compareTo(first.getTotalAmount()) >= 0
+                        ? PaymentType.PAGO_TOTAL : PaymentType.SEÑA;
+                Payment deposit = buildPayment(first, dto.getPaymentMethod(), depositAmount,
+                        dto.getTransactionId(), employee, type);
+                paymentRepository.save(deposit);
+                first.setPaymentStatus(calculatePaymentStatus(first.getId(), first.getTotalAmount()));
+                bookingRepository.save(first);
+            }
         }
         RecurringBookingResponseDTO response = RecurringBookingResponseDTO.fromEntity(saved, bookingsGenerated);
         response.setDepositLabel(String.format("Las primeras %d veces la seña mayor que el valor normal", config.getRecurringInitialDepositTurns()));
@@ -136,8 +149,9 @@ public class RecurringBookingService extends BaseBookingService{
                 booking.setRecurringBooking(recurring);
                 booking.setTermsAccepted(true);
                 booking.setTermsAcceptedAt(LocalDateTime.now());
-                bookings.add(booking);
                 booking.setSlots(slots);
+                booking.setAccountBalance(Boolean.TRUE.equals(recurring.getAccountBalance()));
+                bookings.add(booking);
             }
             current = current.plusWeeks(recurring.getIntervalWeeks());
         }
@@ -425,5 +439,31 @@ public class RecurringBookingService extends BaseBookingService{
                         ? recurring.getCancelledBy().getName() : null)
                 .cancelledAt(recurring.getCancelledAt())
                 .build();
+    }
+
+    @Transactional
+    public void syncFutureRecurringPrices(Long spaceId) {
+        Optional<Space> opt = spaceRepository.findByIdAndIsActiveTrue(spaceId);
+        if (opt.isEmpty()) return;
+        Space space = opt.get();
+        List<Booking> future = bookingRepository.findFutureRecurringBySpace(
+                spaceId, LocalDateTime.now(), BookingStatus.CONFIRMADO);
+        for (Booking b : future) {
+            BigDecimal newTotal = pricingService
+                    .getPriceForSlot(space, b.getStartDatetime())
+                    .multiply(BigDecimal.valueOf(b.getSlots()));
+            if (newTotal.compareTo(b.getTotalAmount()) == 0) continue;
+            b.setTotalAmount(newTotal);
+            BigDecimal paid = paymentRepository.findTotalByBookingIdExcludingType(
+                    b.getId(), PaymentType.DEVOLUCION, PaymentStatus.PAGADO);
+            if (paid.compareTo(newTotal) < 0) {
+                List<Payment> fullPayments = paymentRepository
+                        .findAllByBookingIdAndTypeAndStatus(b.getId(), PaymentType.PAGO_TOTAL, PaymentStatus.PAGADO);
+                fullPayments.forEach(p -> p.setType(PaymentType.SEÑA));
+                paymentRepository.saveAll(fullPayments);
+            }
+            b.setPaymentStatus(calculatePaymentStatus(b.getId(), newTotal));
+        }
+        bookingRepository.saveAll(future);
     }
 }
