@@ -11,7 +11,7 @@ import { ProductService } from '../../../../services/ProductService/product-serv
 import { UserService } from '../../../../services/UserService/user-service';
 import { SaleService } from '../../../../services/SaleService/sale-service';
 import { ErrorHandlerService } from '../../../../services/ErrorHandlerService/error-handler.service';
-
+import {SalesHistory} from '../../components/sales-history/sales-history';
 import { InternalHeader } from '../../components/internal-header/internal-header';
 import { InternalSideBar } from '../../components/internal-side-bar/internal-side-bar';
 
@@ -28,7 +28,8 @@ interface CartItem {
     CurrencyPipe,
     DatePipe,
     InternalHeader,
-    InternalSideBar
+    InternalSideBar,
+    SalesHistory
   ],
   templateUrl: './sales-screen.html',
   styleUrl: './sales-screen.scss'

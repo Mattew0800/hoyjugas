@@ -1,0 +1,210 @@
+
+.history-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.history-modal {
+  width: 100%;
+  max-width: 1250px;
+  max-height: 90vh;
+  overflow: auto;
+  background: #fff;
+  color: #222;
+  border-radius: 14px;
+}
+
+.history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 22px;
+  border-bottom: 1px solid #e8e8e8;
+}
+
+.history-header h2 {
+  margin: 0 0 5px;
+  font-size: 21px;
+}
+
+.history-header p {
+  margin: 0;
+  color: #777;
+  font-size: 14px;
+}
+
+.close-button {
+  border: none;
+  background: transparent;
+  font-size: 21px;
+  cursor: pointer;
+}
+
+.history-filters {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr auto;
+  align-items: end;
+  gap: 12px;
+  padding: 20px;
+}
+
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.filter-field label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.filter-field input,
+.filter-field select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 10px;
+  border: 1px solid #d5d5d5;
+  border-radius: 7px;
+  font: inherit;
+}
+
+.filter-actions {
+  display: flex;
+  gap: 7px;
+}
+
+.filter-actions button,
+.history-pagination button {
+  padding: 10px 13px;
+  border: none;
+  border-radius: 7px;
+  background: #222;
+  color: #fff;
+  cursor: pointer;
+}
+
+.filter-actions .clear-filter {
+  background: #eee;
+  color: #333;
+}
+
+.history-summary {
+  padding: 0 20px 12px;
+  color: #666;
+  font-size: 13px;
+}
+
+.history-table-container {
+  overflow-x: auto;
+  padding: 0 20px;
+}
+
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.history-table th,
+.history-table td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  text-align: left;
+}
+
+.history-table th {
+  background: #f6f6f6;
+  font-weight: 600;
+}
+
+.history-table td small {
+  display: block;
+  margin-top: 4px;
+  color: #888;
+}
+
+.movement-badge {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.movement-badge.income {
+  background: #e8f5ec;
+  color: #24733d;
+}
+
+.movement-badge.expense {
+  background: #fdecec;
+  color: #b42318;
+}
+
+.movement-badge.adjustment {
+  background: #fff4df;
+  color: #946200;
+}
+
+.history-empty {
+  padding: 40px 20px;
+  text-align: center;
+  color: #777;
+}
+
+.history-error {
+  margin: 0 20px 15px;
+  padding: 12px;
+  color: #b42318;
+  background: #fef3f2;
+  border-radius: 7px;
+}
+
+.history-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px;
+  font-size: 13px;
+}
+
+.history-pagination div {
+  display: flex;
+  gap: 8px;
+}
+
+.history-pagination button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 900px) {
+  .history-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filter-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 550px) {
+  .history-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .history-pagination {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+}

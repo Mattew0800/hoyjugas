@@ -1,18 +1,20 @@
+import {Component, OnInit} from '@angular/core';
+import {FormsModule} from '@angular/forms';
+import {CurrencyPipe} from '@angular/common';
 
-import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { CurrencyPipe } from '@angular/common';
+import {AuthService} from '../../../../services/AuthService/auth-service';
+import {ProductService} from '../../../../services/ProductService/product-service';
+import {ErrorHandlerService} from '../../../../services/ErrorHandlerService/error-handler.service';
 
-import { ProductService } from '../../../../services/ProductService/product-service';
-import { ErrorHandlerService } from '../../../../services/ErrorHandlerService/error-handler.service';
+import {ProductDetailModel} from '../../models/product.model';
+import {ProductStockMovementModal} from '../product-stock-movement-modal/product-stock-movement-modal';
+import {ProductModal} from '../product-modal/product-modal';
+import {GoodsReceiptModal} from '../../components/goods-receipt-modal/goods-receipt-modal';
+import {GoodsReceiptHistory} from '../../components/goods-receipt-history/goods-receipt-history';
+import {ProductStockMovementHistory} from '../product-stock-movement-history/product-stock-movement-history';
 
-import { ProductDetailModel } from '../../models/product.model';
-
-import { ProductModal } from '../product-modal/product-modal';
-import { GoodsReceiptModal } from '../../components/goods-receipt-modal/goods-receipt-modal';
-
-import { InternalHeader } from '../../components/internal-header/internal-header';
-import { InternalSideBar } from '../../components/internal-side-bar/internal-side-bar';
+import {InternalHeader} from '../../components/internal-header/internal-header';
+import {InternalSideBar} from '../../components/internal-side-bar/internal-side-bar';
 
 @Component({
   selector: 'app-products-screen',
@@ -22,6 +24,9 @@ import { InternalSideBar } from '../../components/internal-side-bar/internal-sid
     CurrencyPipe,
     ProductModal,
     GoodsReceiptModal,
+    GoodsReceiptHistory,
+    ProductStockMovementModal,
+    ProductStockMovementHistory,
     InternalHeader,
     InternalSideBar
   ],
@@ -47,13 +52,20 @@ export class ProductsScreen implements OnInit {
   totalPages = 0;
   totalElements = 0;
 
+  showStockMovementModal = false;
+  selectedStockProduct: ProductDetailModel | null = null;
+
+  showStockMovementHistory = false;
+
   private togglingProductIds = new Set<number>();
   private productsRequestId = 0;
 
   constructor(
     private productService: ProductService,
-    private errorHandler: ErrorHandlerService
-  ) {}
+    private errorHandler: ErrorHandlerService,
+    public authService: AuthService
+  ) {
+  }
 
   ngOnInit(): void {
     this.loadProducts();
@@ -71,10 +83,10 @@ export class ProductsScreen implements OnInit {
       sortBy: 'name',
       sortDirection: 'ASC',
       ...(this.searchTerm.trim()
-        ? { search: this.searchTerm.trim() }
+        ? {search: this.searchTerm.trim()}
         : {}),
       ...(this.lowStockOnly
-        ? { lowStock: true }
+        ? {lowStock: true}
         : {})
     };
 
@@ -190,5 +202,27 @@ export class ProductsScreen implements OnInit {
     if (reload) {
       this.loadProducts();
     }
+  }
+
+  openStockMovementModal(product: ProductDetailModel): void {
+    this.selectedStockProduct = product;
+    this.showStockMovementModal = true;
+  }
+
+  closeStockMovementModal(reload: boolean): void {
+    this.showStockMovementModal = false;
+    this.selectedStockProduct = null;
+
+    if (reload) {
+      this.loadProducts();
+    }
+  }
+
+  openStockMovementHistory(): void {
+    this.showStockMovementHistory = true;
+  }
+
+  closeStockMovementHistory(): void {
+    this.showStockMovementHistory = false;
   }
 }

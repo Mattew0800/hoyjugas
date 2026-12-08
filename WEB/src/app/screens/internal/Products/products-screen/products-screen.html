@@ -27,6 +27,14 @@
           (click)="openCreateModal()">
           + Nuevo producto
         </button>
+
+        <button
+          class="goods-receipt-button"
+          type="button"
+          (click)="openStockMovementHistory()">
+          Historial de movimientos
+        </button>
+
       </div>
     </div>
 
@@ -201,6 +209,12 @@
 
                   </button>
 
+                  <button
+                    class="edit-button"
+                    (click)="openStockMovementModal(product)">
+                    Movimiento de stock
+                  </button>
+
                 </td>
 
               </tr>
@@ -236,6 +250,10 @@
       </div>
     }
 
+    @if (authService.currentUserValue?.role === 'ADMIN') {
+      <app-goods-receipt-history />
+    }
+
   </main>
 
   @if (showModal) {
@@ -249,6 +267,20 @@
     <app-goods-receipt-modal
       (close)="closeGoodsReceiptModal($event)">
     </app-goods-receipt-modal>
+  }
+
+  @if (showStockMovementModal && selectedStockProduct) {
+    <app-product-stock-movement-modal
+      [product]="selectedStockProduct"
+      (close)="closeStockMovementModal($event)">
+    </app-product-stock-movement-modal>
+  }
+
+  @if (showStockMovementHistory) {
+    <app-product-stock-movement-history
+      [products]="products"
+      (close)="closeStockMovementHistory()">
+    </app-product-stock-movement-history>
   }
 
 </div>

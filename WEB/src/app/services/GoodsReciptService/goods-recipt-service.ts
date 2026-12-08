@@ -4,7 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 import { getGoodsReceiptApiUrl } from '../../config/api.config';
-import {GoodsReceiptRequest,GoodsReceiptResponse} from '../../screens/internal/models/goods-recipt.model';
+import {GoodsReceiptRequest,GoodsReceiptResponse, GoodsReceiptFilter, GoodsReceiptPage} from '../../screens/internal/models/goods-recipt.model';
 
 @Injectable({
   providedIn: 'root'
@@ -21,6 +21,23 @@ export class GoodsReceiptService {
     return this.http.post<GoodsReceiptResponse>(
       `${this.apiUrl}/create`,
       request,
+      { withCredentials: true }
+    );
+  }
+  getById(id: number): Observable<GoodsReceiptResponse> {
+    return this.http.post<GoodsReceiptResponse>(
+      `${this.apiUrl}/get`,
+      { id },
+      { withCredentials: true }
+    );
+  }
+
+  getAll(
+    filters: GoodsReceiptFilter
+  ): Observable<GoodsReceiptPage> {
+    return this.http.post<GoodsReceiptPage>(
+      `${this.apiUrl}/list`,
+      filters,
       { withCredentials: true }
     );
   }

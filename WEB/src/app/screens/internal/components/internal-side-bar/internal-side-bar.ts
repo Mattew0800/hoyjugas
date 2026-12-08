@@ -70,7 +70,8 @@ export class InternalSideBar implements OnInit{
       label: 'Reportes',
       icon: '/assets/emojis/report.svg',
       route: '/internal/reports',
-      active: false
+      active: false,
+      adminOnly: true
     },
 
     {
@@ -103,6 +104,10 @@ export class InternalSideBar implements OnInit{
     {
       label: 'Gastos',
       route: '/internal/expenses'
+    },
+    {
+      label: 'Caja',
+      route: '/internal/cash'
     }
   ];
 

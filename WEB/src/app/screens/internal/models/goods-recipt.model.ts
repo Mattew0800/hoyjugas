@@ -46,3 +46,23 @@ export interface GoodsReceiptResponse {
   notes: string;
   items: GoodsReceiptItemResponse[];
 }
+
+export interface GoodsReceiptFilter {
+  supplierId?: number | null;
+  dateFrom?: string | null;
+  dateTo?: string | null;
+  page: number;
+  size: number;
+  sortBy: string;
+  sortDirection: 'asc' | 'desc';
+}
+
+export interface GoodsReceiptPage {
+  content: GoodsReceiptResponse[];
+  totalElements: number;
+  totalPages: number;
+  number: number;
+  size: number;
+  first: boolean;
+  last: boolean;
+}
