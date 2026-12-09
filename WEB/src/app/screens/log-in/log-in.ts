@@ -2,7 +2,7 @@
 
 import {Component, Inject, OnDestroy, OnInit, Renderer2} from '@angular/core';
 import {FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators} from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {Meta} from '@angular/platform-browser';
 import {DOCUMENT} from '@angular/common';
 import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
@@ -20,6 +20,7 @@ import {LoginRequestDTO} from '../../models/LoginRequestDTO';
     FormsModule,
     ReactiveFormsModule,
     FontAwesomeModule,
+    RouterLink,
   ],
   styleUrls: ['./log-in.scss']
 })
