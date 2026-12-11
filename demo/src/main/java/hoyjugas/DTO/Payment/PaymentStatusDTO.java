@@ -1,4 +1,4 @@
-package hoyjugas.DTO.Booking;
+package hoyjugas.DTO.Payment;
 
 import lombok.Data;
 

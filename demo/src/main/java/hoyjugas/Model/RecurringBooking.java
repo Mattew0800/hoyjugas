@@ -6,8 +6,6 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -61,4 +59,6 @@ public class RecurringBooking {
     private Integer slots = 1;
 
     private LocalDateTime cancelledAt;
+
+    private Boolean accountBalance = false;
 }

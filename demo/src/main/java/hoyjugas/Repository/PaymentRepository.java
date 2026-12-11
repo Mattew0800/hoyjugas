@@ -84,4 +84,6 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
             @Param("type") PaymentType type,
             @Param("status") PaymentStatus status
     );
+    List<Payment> findByType(PaymentType type);
+    List<Payment> findAllByBookingIdAndTypeAndStatus(Long bookingId, PaymentType type, PaymentStatus status);
 }

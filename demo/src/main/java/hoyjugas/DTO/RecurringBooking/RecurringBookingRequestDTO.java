@@ -6,8 +6,6 @@ import lombok.Data;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
@@ -40,12 +38,13 @@ public class RecurringBookingRequestDTO {
     @AssertTrue(message = "Debe aceptar los términos y condiciones")
     private Boolean termsAccepted;
 
-    @NotNull(message = "El método de pago es obligatorio")
     private PaymentMethod paymentMethod;
 
     private String transactionId;
 
     private String employeePin;
+
+    private Boolean accountBalance = false;
 
     @AssertTrue(message = "La fecha de fin debe ser posterior a la de inicio")
     public boolean isEndDateValid() {

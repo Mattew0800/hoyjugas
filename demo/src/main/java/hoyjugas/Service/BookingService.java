@@ -3,6 +3,7 @@ package hoyjugas.Service;
 import hoyjugas.DTO.Booking.*;
 import hoyjugas.DTO.ComplexSchedule.ComplexScheduleResponseDTO;
 import hoyjugas.DTO.Payment.PaymentRequestDTO;
+import hoyjugas.DTO.Payment.PaymentStatusDTO;
 import hoyjugas.DTO.Payment.ProcessRefundRequestDTO;
 import hoyjugas.DTO.Booking.RescheduleBookingRequestDTO;
 import hoyjugas.Enum.*;
@@ -131,26 +132,37 @@ public class BookingService extends BaseBookingService {
     public BookingResponseDTO createBookingByEmployee(EmployeeBookingRequestDTO dto, User employee) {
         User client = getClientOrThrow(dto.getClientId());
         Space space = getActiveSpaceOrThrow(dto.getSpaceId());
+        boolean onAccount = Boolean.TRUE.equals(client.getAccountClient())
+                || Boolean.TRUE.equals(dto.getAccountBalance());
+        if (!onAccount && dto.getPaymentMethod() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El método de pago es obligatorio si no es cuenta corriente");
+        }
         int slots = dto.getSlots() != null ? dto.getSlots() : 1;
         LocalDateTime endDatetime = dto.getStartDatetime()
                 .plusMinutes(space.getSlotDuration() * slots);
         validateAvailability(space.getId(), dto.getStartDatetime(), endDatetime);
         BigDecimal totalPrice = pricingService.getPriceForSlot(space, dto.getStartDatetime())
                 .multiply(BigDecimal.valueOf(slots));
-        BigDecimal minimumDeposit = calculateDeposit(space, totalPrice);
-        BigDecimal depositAmount = getDepositAmount(dto, minimumDeposit, totalPrice);
         Booking booking = buildBooking(client, space, dto.getStartDatetime(), endDatetime, totalPrice);
         booking.setSlots(slots);
+        booking.setAccountBalance(onAccount);
         booking.setCreatedBy(employee);
         booking.setTermsAccepted(dto.getTermsAccepted());
         booking.setTermsAcceptedAt(LocalDateTime.now());
         Booking saved = bookingRepository.save(booking);
-        assignBookingNumber(saved);
-        Payment deposit = buildPayment(saved, dto.getPaymentMethod(), depositAmount,
-                dto.getTransactionId(), employee, PaymentType.DEPOSITO);
-        paymentRepository.save(deposit);
-        saved.setPaymentStatus(calculatePaymentStatus(saved.getId(), totalPrice));
-        bookingRepository.save(saved);
+        saved = assignBookingNumber(saved);
+        if (!onAccount) {
+            BigDecimal minimumDeposit = calculateDeposit(space, totalPrice);
+            BigDecimal depositAmount = getDepositAmount(dto, minimumDeposit, totalPrice);
+            PaymentType type = depositAmount.compareTo(totalPrice) >= 0
+                    ? PaymentType.PAGO_TOTAL : PaymentType.SEÑA;
+            Payment deposit = buildPayment(saved, dto.getPaymentMethod(), depositAmount,
+                    dto.getTransactionId(), employee, type);
+            paymentRepository.save(deposit);
+            saved.setPaymentStatus(calculatePaymentStatus(saved.getId(), totalPrice));
+            bookingRepository.save(saved);
+        }
+
         scheduleReminder(saved);
         return buildBookingResponseDTO(saved);
     }
@@ -656,20 +668,19 @@ public class BookingService extends BaseBookingService {
         bookingRepository.save(booking);
     }
 
-    public AvailabilitySummaryDTO getAvailabilityNext30Days() {
+    public AvailabilitySummaryDTO getAvailabilityNext30Days(Long spaceId) {
         LocalDate today = LocalDate.now();
         LocalDate endDate = today.plusDays(30);
-        List<Space> activeSpaces = spaceRepository.findAllByIsActiveTrue();
-        if (activeSpaces.isEmpty()) {
-            return new AvailabilitySummaryDTO(List.of(), 0);
-        }
-        List<Long> spaceIds = activeSpaces.stream()
-                .map(Space::getId)
-                .toList();
+        Space space = spaceRepository.findByIdAndIsActiveTrue(spaceId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Espacio no encontrado"));
         List<SpaceSchedule> allSchedules = spaceScheduleRepository
-                .findBySpaceIdIn(spaceIds);
+                .findBySpaceIdIn(List.of(spaceId));
         List<Booking> allBookings = bookingRepository
-                .findBySpaceIdInAndDateRange(spaceIds, today.atStartOfDay(), endDate.plusDays(1).atStartOfDay(), BookingStatus.CANCELADO);
+                .findBySpaceIdInAndDateRange(
+                        List.of(spaceId),
+                        today.atStartOfDay(),
+                        endDate.plusDays(1).atStartOfDay(),
+                        BookingStatus.CANCELADO);
         Map<Long, List<SpaceSchedule>> schedulesBySpace = allSchedules.stream()
                 .collect(Collectors.groupingBy(s -> s.getSpace().getId()));
         Map<Long, List<Booking>> bookingsBySpace = allBookings.stream()
@@ -679,16 +690,12 @@ public class BookingService extends BaseBookingService {
         for (int i = 0; i < 30; i++) {
             LocalDate date = today.plusDays(i);
             DayOfWeek dayOfWeek = date.getDayOfWeek();
-            int slotsForDay = 0;
-            for (Space space : activeSpaces) {
-                List<SpaceSchedule> schedules = resolveSchedulesInMemory(
-                        schedulesBySpace.getOrDefault(space.getId(), List.of()),
-                        dayOfWeek
-                );
-                List<Booking> bookings = bookingsBySpace
-                        .getOrDefault(space.getId(), List.of());
-                slotsForDay += countSlotsForSpace(space, schedules, bookings, date);
-            }
+            List<SpaceSchedule> schedules = resolveSchedulesInMemory(
+                    schedulesBySpace.getOrDefault(spaceId, List.of()),
+                    dayOfWeek);
+            List<Booking> bookings = bookingsBySpace
+                    .getOrDefault(spaceId, List.of());
+            int slotsForDay = countSlotsForSpace(space, schedules, bookings, date);
             days.add(new DailyAvailabilityDTO(date, slotsForDay));
             total += slotsForDay;
         }
@@ -775,13 +782,20 @@ public class BookingService extends BaseBookingService {
         bookingRepository.save(booking);
     }
 
-    @Scheduled(cron = "0 */10 * * * *") //libera turnos que no se han pagado, cada 10 mins
+    @Scheduled(cron = "0 */10 * * * *")
     @Transactional
     public void cancelExpiredUnpaidBookings() {
-        LocalDateTime expiryThreshold = LocalDateTime.now().minusMinutes(15);
-        List<Booking> expiredBookings = bookingRepository.findExpiredUnpaidBookings(expiryThreshold);
+        LocalDateTime expiryThreshold = LocalDateTime.now().minusMinutes(20);
+        LocalDateTime now = LocalDateTime.now();
+        List<Booking> expiredBookings = bookingRepository.findExpiredUnpaidBookings(
+                BookingStatus.CONFIRMADO,
+                PaymentStatus.NO_PAGADO,
+                expiryThreshold,
+                now);
         for (Booking booking : expiredBookings) {
             booking.setBookingStatus(BookingStatus.CANCELADO);
+            booking.setCancelledAt(now);
+            booking.setCancellationReason("Pago no realizado en término");
         }
         if (!expiredBookings.isEmpty()) {
             bookingRepository.saveAll(expiredBookings);

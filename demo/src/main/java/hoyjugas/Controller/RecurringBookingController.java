@@ -39,8 +39,7 @@ public class RecurringBookingController {
     @PreAuthorize("hasRole('EMPLOYEE')")
     public ResponseEntity<RecurringBookingResponseDTO> createRecurringBooking(@Valid @RequestBody RecurringBookingRequestDTO dto) {
         User employee = userService.validateStaffPin(dto.getEmployeePin());
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(recurringBookingService.createRecurringBooking(dto, employee));
+        return ResponseEntity.status(HttpStatus.CREATED).body(recurringBookingService.createRecurringBooking(dto, employee));
     }
 
     @PostMapping("/cancel-one")
@@ -83,9 +82,9 @@ public class RecurringBookingController {
         return ResponseEntity.ok(recurringBookingService.getFutureRecurringBookings(me.getId(), me.getRole(), targetClientId));
     }
 
-    @PostMapping("/detail-by-id")
-    @PreAuthorize("hasRole('USER')")
-    public ResponseEntity<RecurringBookingDetailDTO> getRecurringDetailById(@Valid @RequestBody RecurringBookingIdRequestDTO dto,@AuthenticationPrincipal UserDetailsImpl me) {
-        return ResponseEntity.ok(recurringBookingService.getRecurringBookingById(dto.getRecurringBookingId(),me.getId(),me.getRole()));
-    }
+//    @PostMapping("/detail-by-id")
+//    @PreAuthorize("hasRole('USER')")
+//    public ResponseEntity<RecurringBookingDetailDTO> getRecurringDetailById(@Valid @RequestBody RecurringBookingIdRequestDTO dto,@AuthenticationPrincipal UserDetailsImpl me) {
+//        return ResponseEntity.ok(recurringBookingService.getRecurringBookingById(dto.getRecurringBookingId(),me.getId(),me.getRole()));
+//    }
 }

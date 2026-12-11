@@ -44,7 +44,7 @@ public class CategoryController {
         return ResponseEntity.ok(categoryService.getAll());
     }
 
-    @GetMapping("/get")
+    @PostMapping("/get")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<CategoryResponseDTO> getCategory(@Valid @RequestBody CategoryIdRequestDTO dto) {
         return ResponseEntity.ok(categoryService.getById(dto.getId()));

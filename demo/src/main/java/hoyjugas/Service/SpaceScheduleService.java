@@ -7,14 +7,12 @@ import hoyjugas.Enum.DayType;
 import hoyjugas.Model.Space;
 import hoyjugas.Model.SpacePricing;
 import hoyjugas.Model.SpaceSchedule;
-import hoyjugas.Model.SystemConfig;
 import hoyjugas.Repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,6 +26,7 @@ public class SpaceScheduleService {
     private final ComplexScheduleRepository complexScheduleRepository;
     private final PricingService pricingService;
     private final SpacePricingRepository spacePricingRepository;
+    private final RecurringBookingService recurringBookingService;
 
     @Transactional
     public SpaceScheduleResponseDTO addSchedule(Long spaceId, SpaceScheduleRequestDTO dto) {
@@ -80,6 +79,7 @@ public class SpaceScheduleService {
         schedule.setClosingTime(scheduleDto.getClosingTime());
         SpaceSchedule saved = spaceScheduleRepository.save(schedule);
         setPricings(space, saved, pricings);
+        recurringBookingService.syncFutureRecurringPrices(spaceId);
         return SpaceScheduleResponseDTO.fromEntity(saved);
     }
 

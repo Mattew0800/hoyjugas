@@ -96,6 +96,8 @@ public class Booking {
     @JoinColumn(name = "marked_absent_by")
     private User markedAbsentBy;
 
+    private Boolean accountBalance = false;
+
     @Column(length = 1000)
     private String observations;
     public boolean isRecurring() {

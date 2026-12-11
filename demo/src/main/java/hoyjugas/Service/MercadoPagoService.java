@@ -41,7 +41,7 @@ public class MercadoPagoService {
 
     private final MpPaymentAuditRepository mpPaymentAuditRepository;
 
-    public String createPreference(Booking booking, PaymentType paymentType) throws MPApiException, MPException {
+    public String createPreference(Booking booking, PaymentType paymentType) throws  MPException {
         try {
             BigDecimal amount = calculateAmount(booking, paymentType);
             PreferenceClient client = new PreferenceClient();

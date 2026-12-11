@@ -7,4 +7,5 @@ import lombok.Data;
 public class BookingIdRequestDTO {
     @NotNull(message = "El id de la reserva es obligatorio")
     private Long id;
+    private String employeePin;
 }

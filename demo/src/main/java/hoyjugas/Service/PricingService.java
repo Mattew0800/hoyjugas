@@ -272,4 +272,6 @@ public class PricingService {
             case SATURDAY, SUNDAY -> DayType.FIN_DE_SEMANA;
         };
     }
+
+
 }

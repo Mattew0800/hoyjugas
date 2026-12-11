@@ -20,6 +20,7 @@ public class SpaceService {
 
     private final SpacePricingRepository spacePricingRepository;
     private final SpaceRepository spaceRepository;
+    private final RecurringBookingService recurringBookingService;
 
     @Transactional
     public SpaceResponseDTO createSpace(SpaceRequestDTO dto) {
@@ -101,6 +102,7 @@ public class SpaceService {
         pricing.setPrice(dto.getPrice());
         space.getPricings().add(pricing);
         spacePricingRepository.save(pricing);
+        recurringBookingService.syncFutureRecurringPrices(spaceId);
         return SpaceResponseDTO.fromEntity(space);
     }
 
@@ -123,10 +125,7 @@ public class SpaceService {
             );
         }
         if (!overlaps.isEmpty()) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Ya existe un precio en esa franja horaria"
-            );
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe un precio en esa franja horaria");
         }
     }
 
@@ -138,24 +137,20 @@ public class SpaceService {
         SpacePricing pricing = space.getPricings().stream()
                 .filter(p -> p.getId().equals(pricingId))
                 .findFirst()
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Franja de precio no encontrada"
-                ));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Franja de precio no encontrada"));
         pricing.setDayType(dto.getDayType());
         pricing.setStartTime(dto.getStartTime());
         pricing.setEndTime(dto.getEndTime());
         pricing.setPrice(dto.getPrice());
         spaceRepository.save(space);
+        recurringBookingService.syncFutureRecurringPrices(spaceId);
         return SpaceResponseDTO.fromEntity(space);
     }
 
     @Transactional
     public SpaceResponseDTO deletePricing(Long spaceId, Long pricingId) {
         Space space = spaceRepository.findByIdWithPricings(spaceId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Espacio no encontrado"
-                ));
-
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Espacio no encontrado"));
         SpacePricing pricing = space.getPricings().stream()
                 .filter(p -> p.getId().equals(pricingId))
                 .findFirst()
@@ -164,6 +159,7 @@ public class SpaceService {
                 ));
         space.getPricings().remove(pricing);
         spaceRepository.save(space);
+        recurringBookingService.syncFutureRecurringPrices(spaceId);
         return SpaceResponseDTO.fromEntity(space);
     }
 

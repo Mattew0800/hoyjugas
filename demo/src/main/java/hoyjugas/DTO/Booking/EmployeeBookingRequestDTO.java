@@ -20,7 +20,6 @@ public class EmployeeBookingRequestDTO {
     @Future(message = "El turno debe ser en una fecha futura")
     private LocalDateTime startDatetime;
 
-    @NotNull(message = "El método de pago es obligatorio")
     private PaymentMethod paymentMethod;
 
     @DecimalMin(value = "0.00")
@@ -34,6 +33,8 @@ public class EmployeeBookingRequestDTO {
     @NotNull(message = "Debe aceptar los términos")
     @AssertTrue
     private Boolean termsAccepted;
+
+    private Boolean accountBalance=false;
 
     @Min(value = 1, message = "Mínimo 1 slot")
     private Integer slots = 1;

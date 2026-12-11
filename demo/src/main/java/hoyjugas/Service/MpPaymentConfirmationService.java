@@ -1,6 +1,7 @@
 package hoyjugas.Service;
 
 import com.mercadopago.resources.payment.Payment;
+import hoyjugas.Enum.BookingStatus;
 import hoyjugas.Enum.PaymentMethod;
 import hoyjugas.Enum.PaymentStatus;
 import hoyjugas.Enum.PaymentType;
@@ -90,12 +91,13 @@ public class MpPaymentConfirmationService extends BaseBookingService {
 
     private void processApprovedPayment(Payment mpPayment) {
         String externalRef = mpPayment.getExternalReference();
-        if (externalRef == null || externalRef.isBlank()||mpPayment.getTransactionAmount()==null) {
+        if (externalRef == null || externalRef.isBlank() || mpPayment.getTransactionAmount() == null) {
             return;
         }
         Long bookingId = Long.parseLong(externalRef);
         Booking booking = bookingRepository.findById(bookingId)//ya que la preferencia se guarda linkeada al id de la reserva, se empieza buscando por ahi
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,"Turno no encontrado con id: " + bookingId));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Turno no encontrado con id: " + bookingId));
         String transactionId = String.valueOf(mpPayment.getId());
         if (paymentRepository.findByTransactionId(transactionId).isPresent()) {//este if evita duplicados por si llega el mismo id dos veces
             return;
@@ -110,10 +112,31 @@ public class MpPaymentConfirmationService extends BaseBookingService {
         payment.setStatus(PaymentStatus.PAGADO);
         payment.setTransactionId(transactionId);
         paymentRepository.save(payment);
-        PaymentStatus newPaymentStatus = calculatePaymentStatus(booking.getId(), booking.getTotalAmount());
-        booking.setPaymentStatus(newPaymentStatus);
-        bookingRepository.save(booking);
-        scheduleReminder(booking);
+        if (booking.getBookingStatus() == BookingStatus.CANCELADO) {
+            boolean slotAvailable = !bookingRepository.existsActiveBookingInSlot(
+                    booking.getSpace().getId(),
+                    booking.getStartDatetime(),
+                    booking.getEndDatetime(),
+                    booking.getId()
+            );
+            if (slotAvailable) {
+                booking.setBookingStatus(BookingStatus.CONFIRMADO);
+                booking.setCancelledAt(null);
+                booking.setCancellationReason(null);
+                PaymentStatus newPaymentStatus = calculatePaymentStatus(booking.getId(), booking.getTotalAmount());
+                booking.setPaymentStatus(newPaymentStatus);
+                bookingRepository.save(booking);
+                scheduleReminder(booking);
+            } else {
+                payment.setType(PaymentType.DEVOLUCION_PENDIENTE);
+                paymentRepository.save(payment);
+            }
+        } else {
+            PaymentStatus newPaymentStatus = calculatePaymentStatus(booking.getId(), booking.getTotalAmount());
+            booking.setPaymentStatus(newPaymentStatus);
+            bookingRepository.save(booking);
+            scheduleReminder(booking);
+        }
     }
 
     @Transactional
@@ -134,7 +157,6 @@ public class MpPaymentConfirmationService extends BaseBookingService {
                     mpPayment.getStatus(),
                     mpPayment.getStatusDetail(),
                     now
-
             );
             mpPaymentStatusHistoryRepository.save(history);
         });

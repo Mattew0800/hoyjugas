@@ -11,11 +11,9 @@ import org.springframework.stereotype.Repository;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Page;
 import hoyjugas.Enum.PaymentStatus;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
 @Repository
 public interface BookingRepository extends JpaRepository<Booking, Long> {
@@ -153,14 +151,61 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             @Param("excludedStatus") BookingStatus excludedStatus);
 
     @Query("""
-    SELECT b FROM Booking b 
-    WHERE b.bookingStatus = 'CONFIRMADO' 
-    AND b.createdAt <= :threshold 
-    AND NOT EXISTS (
-        SELECT p FROM Payment p 
-        WHERE p.booking.id = b.id 
-        AND p.status = 'PAGADO'
-    )
-    """)
-    List<Booking> findExpiredUnpaidBookings(@Param("threshold") LocalDateTime threshold);
+        SELECT b FROM Booking b
+        WHERE b.bookingStatus = :confirmed
+        AND b.paymentStatus = :unpaid
+        AND b.createdBy IS NULL
+        AND b.recurringBooking IS NULL
+        AND b.accountBalance = false
+        AND b.createdAt < :threshold
+        AND b.startDatetime > :now
+        """)
+    List<Booking> findExpiredUnpaidBookings(
+            @Param("confirmed") BookingStatus confirmed,
+            @Param("unpaid") PaymentStatus unpaid,
+            @Param("threshold") LocalDateTime threshold,
+            @Param("now") LocalDateTime now);
+    @Query("""
+        SELECT b FROM Booking b
+        WHERE b.space.id = :spaceId
+        AND b.recurringBooking IS NOT NULL
+        AND b.startDatetime > :now
+        AND b.bookingStatus = :status
+        """)
+    List<Booking> findFutureRecurringBySpace(
+            @Param("spaceId") Long spaceId,
+            @Param("now") LocalDateTime now,
+            @Param("status") BookingStatus status
+    );
+
+    List<Booking> findByRecurringBookingIdAndStartDatetimeAfterAndBookingStatusNot(
+            Long recurringBookingId,
+            LocalDateTime startDatetime,
+            BookingStatus bookingStatus);
+    @Query("""
+        SELECT b FROM Booking b
+        WHERE b.client.id = :clientId
+        AND b.accountBalance = true
+        AND b.bookingStatus <> :cancelled
+        AND b.endDatetime < :now
+        ORDER BY b.startDatetime ASC
+        """)
+    List<Booking> findFinishedAccountBookings(
+            @Param("clientId") Long clientId,
+            @Param("cancelled") BookingStatus cancelled,
+            @Param("now") LocalDateTime now);
+
+    @Query("""
+        SELECT COUNT(b) > 0 FROM Booking b
+        WHERE b.space.id = :spaceId
+        AND b.startDatetime < :slotEnd
+        AND b.endDatetime > :slotStart
+        AND b.bookingStatus != 'CANCELADO'
+        AND b.id != :excludeBookingId
+        """)
+    boolean existsActiveBookingInSlot(
+            @Param("spaceId") Long spaceId,
+            @Param("slotStart") LocalDateTime slotStart,
+            @Param("slotEnd") LocalDateTime slotEnd,
+            @Param("excludeBookingId") Long excludeBookingId);
 }
