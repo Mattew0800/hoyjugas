@@ -86,3 +86,8 @@ export function getExcelApiUrl(): string {
   const host = window.location.hostname;
   return `http://${host}:8080/hoyjugas/excel`;
 }
+
+export function getAccountBalanceApiUrl(): string {
+  const host = window.location.hostname;
+  return `http://${host}:8080/hoyjugas/account-balance`;
+}

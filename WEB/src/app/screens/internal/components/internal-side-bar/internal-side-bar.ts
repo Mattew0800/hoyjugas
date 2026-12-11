@@ -108,6 +108,10 @@ export class InternalSideBar implements OnInit{
     {
       label: 'Caja',
       route: '/internal/cash'
+    },
+    {
+      label: 'Cuenta corriente',
+      route: '/internal/account-balance'
     }
   ];
 

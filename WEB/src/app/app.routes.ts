@@ -29,6 +29,7 @@ import { SalesScreen } from './screens/internal/Sales/sales-screen/sales-screen'
 import { ExpensesScreen } from './screens/internal/Expenses/expenses-screen/expenses-screen';
 import {CashScreen} from './screens/internal/Cash/cash-screen/cash-screen';
 import {ReportsScreen} from './screens/internal/Reports/reports-screen/reports-screen';
+import {AccountBalanceScreen} from './screens/internal/AccountBalance/account-balance-screen/account-balance-screen';
 
 export const routes: Routes = [
   {path:'', component:SplashComponent},
@@ -57,6 +58,7 @@ export const routes: Routes = [
   {path:'internal/expenses', component:ExpensesScreen,canActivate:[internalAuthGuard],data:{roles: ['ADMIN']}},
   {path:'internal/cash', component:CashScreen, canActivate:[internalAuthGuard], data:{roles: ['ADMIN']}},
   {path:'internal/reports', component:ReportsScreen, canActivate:[internalAuthGuard], data:{roles: ['ADMIN']}},
+  {path:'internal/account-balance', component:AccountBalanceScreen, canActivate:[internalAuthGuard]},
   {path:'**', component: Error}
 
 ];
