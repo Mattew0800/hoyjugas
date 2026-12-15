@@ -7,8 +7,7 @@ import {Meta} from '@angular/platform-browser';
 import {DOCUMENT} from '@angular/common';
 import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
 import {FontAwesomeModule} from '@fortawesome/angular-fontawesome';
-import { faGoogle, faApple } from '@fortawesome/free-brands-svg-icons';
-import { faEnvelope } from '@fortawesome/free-solid-svg-icons';
+import { faFacebook, faGoogle } from '@fortawesome/free-brands-svg-icons';
 import {CustomValidators} from '../../validators/custom-validators';
 import {AuthService} from '../../services/AuthService/auth-service';
 import {LoginRequestDTO} from '../../models/LoginRequestDTO';
@@ -33,8 +32,6 @@ export class LogIn implements OnInit, OnDestroy{
   continueBoolean: boolean;
   eyeIcon = faEye;
   eyeIconSlash = faEyeSlash;
-  googleIco=faGoogle;
-  appleIcon=faApple;
   showPassword: boolean = false;
   form: FormGroup;
   formErrorMsg: string = '';
@@ -122,6 +119,5 @@ export class LogIn implements OnInit, OnDestroy{
   protected readonly faEye = faEye;
   protected readonly faEyeSlash = faEyeSlash;
   protected readonly faGoogle = faGoogle;
-  protected readonly faEnvelope = faEnvelope;
-  protected readonly faApple = faApple;
+  protected readonly faFacebook = faFacebook;
 }
