@@ -162,7 +162,6 @@ public class BookingService extends BaseBookingService {
             saved.setPaymentStatus(calculatePaymentStatus(saved.getId(), totalPrice));
             bookingRepository.save(saved);
         }
-
         scheduleReminder(saved);
         return buildBookingResponseDTO(saved);
     }
