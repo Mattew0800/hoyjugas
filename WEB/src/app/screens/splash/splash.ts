@@ -24,10 +24,13 @@ export class SplashComponent implements OnInit, OnDestroy {
     this.meta.updateTag({ name: 'theme-color', content: '#000000' });
     this.renderer.setStyle(this.document.body, 'background-color', '#000000');
 
-    // Redirigir a onboarding después de 2 segundos
-    setTimeout(() => {
-      this.router.navigate(['/onboarding']);
-    }, 2000);
+    if(window.innerWidth <= 1024){
+
+      setTimeout(() => {
+        this.router.navigate(['/onboarding']);
+      }, 2000);
+    }
+
   }
 
   ngOnDestroy() {
