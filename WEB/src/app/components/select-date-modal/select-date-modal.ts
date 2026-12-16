@@ -22,6 +22,7 @@ export class SelectDateModal {
 
   @Input() isClosing = false;
   @Input() availableDates: string[] = [];
+  @Input() initialDate: string | null = null;
   @Output() onClose   = new EventEmitter<void>();
   @Output() onConfirm = new EventEmitter<string>();
 
@@ -31,6 +32,15 @@ export class SelectDateModal {
   currentMonth = this.today.getMonth();
 
   selectedDay: number | null = null;
+
+  ngOnInit(): void {
+    if (!this.initialDate) return;
+    const [year, month, day] = this.initialDate.split('-').map(Number);
+    if (!year || !month || !day) return;
+    this.currentYear = year;
+    this.currentMonth = month - 1;
+    this.selectedDay = day;
+  }
 
   get monthLabel(): string {
     return `${MONTH_NAMES[this.currentMonth]} ${this.currentYear}`;
