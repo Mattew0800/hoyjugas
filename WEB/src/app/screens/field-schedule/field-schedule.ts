@@ -58,7 +58,14 @@ export class FieldSchedule implements OnInit {
     const draft = this.bookingState.snapshot;
     this.fieldName = [draft.spaceName, draft.spaceType].filter(Boolean).join(' • ') || 'Cancha';
 
-    this.bookingService.availabilityNext30Days().subscribe({
+    if (draft.spaceId === null) {
+      this.dates = this.buildFallbackDates();
+      this.isLoading = false;
+      this.loadError = true;
+      return;
+    }
+
+    this.bookingService.availabilityNext30Days(draft.spaceId).subscribe({
       next: (response) => {
 
         this.availabilityIndex.clear();

@@ -6,6 +6,8 @@ import {Meta} from '@angular/platform-browser';
 import {Router} from '@angular/router';
 import {BookingService} from '../../services/BookingService/booking-service';
 import {BookingListDTO} from '../../models/booking.model';
+import {AccountBalanceServiceService, PendingRefundDTO} from '../../services/AccountBalance/account-balance-service.service';
+import {AuthService} from '../../services/AuthService/auth-service';
 
 @Component({
   selector: 'app-history-bookings',
@@ -20,8 +22,9 @@ import {BookingListDTO} from '../../models/booking.model';
 })
 export class HistoryBookings implements OnInit, OnDestroy {
 
-  activeTab: 'upcoming' | 'past' = 'upcoming';
+  activeTab: 'upcoming' | 'past' | 'refunds' = 'upcoming';
   bookings: BookingListDTO[] = [];
+  pendingRefunds: PendingRefundDTO[] = [];
   totalElements = 0;
   selectionMode = false;
   selectedBookingId: number | null = null;
@@ -34,7 +37,9 @@ export class HistoryBookings implements OnInit, OnDestroy {
     @Inject(DOCUMENT) private document: Document,
     private renderer: Renderer2,
     private router: Router,
-    private bService: BookingService
+    private bService: BookingService,
+    private accountBalanceService: AccountBalanceServiceService,
+    private authService: AuthService
   ) {}
 
 
@@ -56,6 +61,7 @@ export class HistoryBookings implements OnInit, OnDestroy {
     }
 
     this.loadBookings();
+    this.loadPendingRefunds();
   }
 
   ngOnDestroy() {
@@ -75,7 +81,22 @@ export class HistoryBookings implements OnInit, OnDestroy {
     });
   }
 
+  private loadPendingRefunds(): void {
+    const clientId = this.authService.currentUserValue?.id;
+    if (clientId === undefined) {
+      return;
+    }
+
+    this.accountBalanceService.getPendingRefundsByClient(clientId).subscribe({
+      next: (refunds) => this.pendingRefunds = refunds,
+      error: (e) => console.log(e)
+    });
+  }
+
   get filteredBookings(): BookingListDTO[] {
+    if (this.activeTab === 'refunds') {
+      return [];
+    }
     const now = new Date();
 
     return this.bookings.filter((booking) => {
@@ -107,7 +128,7 @@ export class HistoryBookings implements OnInit, OnDestroy {
       : 'Revisá tus próximas fechas y el historial de partidos.';
   }
 
-  selectTab(tab: 'upcoming' | 'past') {
+  selectTab(tab: 'upcoming' | 'past' | 'refunds') {
     if (this.selectionMode) {
       return;
     }
