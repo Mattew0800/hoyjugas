@@ -91,3 +91,8 @@ export function getAccountBalanceApiUrl(): string {
   const host = window.location.hostname;
   return `http://${host}:8080/hoyjugas/account-balance`;
 }
+
+export function getTicketApiUrl(): string {
+  const host = window.location.hostname;
+  return `http://${host}:8080/hoyjugas/tickets`;
+}

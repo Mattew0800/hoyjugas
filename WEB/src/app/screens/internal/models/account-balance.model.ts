@@ -44,3 +44,16 @@ export interface AccountPaymentModel {
     name: string;
   };
 }
+
+export interface PendingRefundModel {
+  id: number;
+  type: string;
+  method: string;
+  status: string;
+  amount: number;
+  transactionId: string | null;
+  depositAmount: number | null;
+  paymentMethod: string | null;
+  notes: string | null;
+  createdAt: string;
+}

@@ -112,6 +112,10 @@ export class InternalSideBar implements OnInit{
     {
       label: 'Cuenta corriente',
       route: '/internal/account-balance'
+    },
+    {
+      label: 'Devoluciones pendientes',
+      route: '/internal/pending-refunds'
     }
   ];
 

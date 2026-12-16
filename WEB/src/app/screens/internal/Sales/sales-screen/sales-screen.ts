@@ -14,6 +14,7 @@ import { ErrorHandlerService } from '../../../../services/ErrorHandlerService/er
 import {SalesHistory} from '../../components/sales-history/sales-history';
 import { InternalHeader } from '../../components/internal-header/internal-header';
 import { InternalSideBar } from '../../components/internal-side-bar/internal-side-bar';
+import { TicketService } from '../../../../services/TicketService/ticket-service';
 
 interface CartItem {
   product: ProductListModel;
@@ -53,7 +54,11 @@ export class SalesScreen implements OnInit {
   errorMessage = '';
   successMessage = '';
 
+  printingTicket = false;
+
   completedSale: SaleResponseModel | null = null;
+
+  searchingBarcode = false;
 
   private productRequestId = 0;
 
@@ -70,6 +75,7 @@ export class SalesScreen implements OnInit {
     private productService: ProductService,
     private userService: UserService,
     private saleService: SaleService,
+    private ticketService: TicketService,
     private errorHandler: ErrorHandlerService
   ) {}
 
@@ -77,6 +83,7 @@ export class SalesScreen implements OnInit {
     this.loadProducts();
     this.loadClients();
   }
+
 
   loadProducts(preserveError = false): void {
     if (this.submitting) {
@@ -92,7 +99,34 @@ export class SalesScreen implements OnInit {
       this.errorMessage = '';
     }
 
-    this.loadProductPage(search, 0, [], requestId, preserveError);
+    if (!search) {
+      this.loadProductPage('', 0, [], requestId, preserveError);
+      return;
+    }
+
+    this.productService.searchProducts(search).subscribe({
+      next: products => {
+        if (requestId !== this.productRequestId) {
+          return;
+        }
+
+        this.products = products;
+        this.reconcileCartWithProducts(products);
+        this.loadingProducts = false;
+      },
+      error: error => {
+        if (requestId !== this.productRequestId) {
+          return;
+        }
+
+        if (!preserveError) {
+          this.errorMessage = this.errorHandler.getMessage(error);
+        }
+
+        this.products = [];
+        this.loadingProducts = false;
+      }
+    });
   }
 
   private loadProductPage(
@@ -364,5 +398,71 @@ export class SalesScreen implements OnInit {
     this.completedSale = null;
     this.errorMessage = '';
     this.successMessage = '';
+  }
+
+  printSaleTicket(): void {
+    if (!this.completedSale || this.printingTicket) {
+      return;
+    }
+
+    const saleId = this.completedSale.id;
+
+    const printWindow = window.open('', '_blank');
+
+    if (!printWindow) {
+      this.errorMessage = 'El navegador bloqueó la ventana del comprobante.';
+      return;
+    }
+
+    this.printingTicket = true;
+    this.errorMessage = '';
+
+    this.ticketService.getSaleTicket(saleId).subscribe({
+      next: pdf => {
+        const pdfUrl = URL.createObjectURL(
+          new Blob([pdf], { type: 'application/pdf' })
+        );
+
+        printWindow.location.href = pdfUrl;
+
+        setTimeout(() => URL.revokeObjectURL(pdfUrl), 60000);
+
+        this.printingTicket = false;
+      },
+      error: error => {
+        printWindow.close();
+        this.errorMessage = this.errorHandler.getMessage(error);
+        this.printingTicket = false;
+      }
+    });
+  }
+
+  searchByBarcode(): void {
+    const barcode = this.searchTerm.trim();
+
+    if (!barcode || this.submitting || this.searchingBarcode) {
+      return;
+    }
+
+    this.searchingBarcode = true;
+    this.errorMessage = '';
+
+    this.productService.getProductByBarcode(barcode).subscribe({
+      next: product => {
+        this.searchingBarcode = false;
+        this.searchTerm = '';
+
+        if (product.stock <= 0) {
+          this.errorMessage = `${product.name} no tiene stock disponible.`;
+          return;
+        }
+
+        this.addToCart(product);
+      },
+      error: error => {
+        this.searchingBarcode = false;
+        this.errorMessage = this.errorHandler.getMessage(error);
+      }
+    });
   }
 }

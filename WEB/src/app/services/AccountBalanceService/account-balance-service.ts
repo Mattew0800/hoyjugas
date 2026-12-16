@@ -9,7 +9,8 @@ import {
   AccountDebtModel,
   AccountTotalDebtModel,
   AccountPaymentModel,
-  PayAccountRequestModel
+  PayAccountRequestModel,
+  PendingRefundModel
 } from '../../screens/internal/models/account-balance.model';
 
 @Injectable({
@@ -57,6 +58,13 @@ export class AccountBalanceService {
     return this.http.post(
       `${this.apiUrl}/toggle-client`,
       { clientId, employeePin },
+      { withCredentials: true }
+    );
+  }
+
+  getPendingRefunds(): Observable<PendingRefundModel[]> {
+    return this.http.get<PendingRefundModel[]>(
+      `${this.apiUrl}/pending-refunds`,
       { withCredentials: true }
     );
   }

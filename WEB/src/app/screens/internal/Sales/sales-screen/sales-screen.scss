@@ -526,6 +526,18 @@
   }
 }
 
+.print-ticket-button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
 @media (max-width: 1150px) {
   .sales-columns {
     grid-template-columns: minmax(0, 1fr) 340px;

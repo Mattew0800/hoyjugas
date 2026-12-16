@@ -39,6 +39,7 @@
             type="text"
             [(ngModel)]="searchTerm"
             (ngModelChange)="onSearchChange()"
+            (keydown.enter)="searchByBarcode()"
             placeholder="Buscar por nombre o código..."
             [disabled]="submitting"
           >
@@ -271,11 +272,27 @@
       }
 
       <div class="success-actions">
-        <button type="button" (click)="closeCompletedSale()">
+        <button
+          type="button"
+          (click)="closeCompletedSale()"
+        >
           Cerrar
         </button>
 
-        <button type="button" class="new-sale-button" (click)="newSale()">
+        <button
+          type="button"
+          class="print-ticket-button"
+          [disabled]="printingTicket"
+          (click)="printSaleTicket()"
+        >
+          {{ printingTicket ? 'Generando ticket...' : 'Imprimir ticket' }}
+        </button>
+
+        <button
+          type="button"
+          class="new-sale-button"
+          (click)="newSale()"
+        >
           Nueva venta
         </button>
       </div>
