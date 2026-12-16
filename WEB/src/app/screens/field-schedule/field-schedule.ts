@@ -3,7 +3,7 @@ import { Header } from '../header/header';
 import { BottomNavbar } from '../bottom-navbar/bottom-navbar';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { SelectDateModal } from '../../components/select-date-modal/select-date-modal';
 import { BookingStateService } from '../../services/BookingStateService/booking-state-service';
 import { BookingService } from '../../services/BookingService/booking-service';
@@ -51,10 +51,19 @@ export class FieldSchedule implements OnInit {
 
   private bookingState = inject(BookingStateService);
   private bookingService = inject(BookingService);
+  private route = inject(ActivatedRoute);
 
   constructor(private router: Router) { }
 
   ngOnInit(): void {
+    const spaceIdParam = this.route.snapshot.queryParamMap.get('spaceId');
+    const spaceId = Number(spaceIdParam);
+    if (!spaceIdParam || !Number.isInteger(spaceId) || spaceId <= 0) {
+      this.router.navigate(['/booking']);
+      return;
+    }
+
+    this.bookingState.patch({ spaceId });
     const draft = this.bookingState.snapshot;
     this.fieldName = [draft.spaceName, draft.spaceType].filter(Boolean).join(' • ') || 'Cancha';
 
