@@ -49,6 +49,12 @@ export class FieldSchedule implements OnInit {
 
   private availabilityIndex = new Map<string, number>();
 
+  get availableDateKeys(): string[] {
+    return Array.from(this.availabilityIndex.entries())
+      .filter(([, slots]) => slots > 0)
+      .map(([date]) => date);
+  }
+
   private bookingState = inject(BookingStateService);
   private bookingService = inject(BookingService);
   private route = inject(ActivatedRoute);

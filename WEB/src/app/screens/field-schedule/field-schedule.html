@@ -75,6 +75,7 @@
       @if (isModalOpen) {
         <app-select-date-modal
           [isClosing]="isClosing"
+          [availableDates]="availableDateKeys"
           (onClose)="closeModal()"
           (onConfirm)="handleDateConfirmed($event)">
         </app-select-date-modal>

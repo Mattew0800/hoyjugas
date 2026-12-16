@@ -11,8 +11,6 @@ const MONTH_NAMES = [
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
 ];
 
-const DAYS_WITH_SLOTS = new Set([15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]);
-
 @Component({
   selector: 'app-select-date-modal',
   standalone: true,
@@ -23,6 +21,7 @@ const DAYS_WITH_SLOTS = new Set([15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
 export class SelectDateModal {
 
   @Input() isClosing = false;
+  @Input() availableDates: string[] = [];
   @Output() onClose   = new EventEmitter<void>();
   @Output() onConfirm = new EventEmitter<string>();
 
@@ -31,7 +30,7 @@ export class SelectDateModal {
   currentYear  = this.today.getFullYear();
   currentMonth = this.today.getMonth();
 
-  selectedDay: number | null = 15;
+  selectedDay: number | null = null;
 
   get monthLabel(): string {
     return `${MONTH_NAMES[this.currentMonth]} ${this.currentYear}`;
@@ -51,7 +50,7 @@ export class SelectDateModal {
     }
 
     for (let d = 1; d <= daysInMonth; d++) {
-      cells.push({ day: d, hasSlots: DAYS_WITH_SLOTS.has(d) });
+      cells.push({ day: d, hasSlots: this.hasSlots(d) });
     }
 
     return cells;
@@ -63,13 +62,18 @@ export class SelectDateModal {
     return cellDate < todayMidnight;
   }
 
+  hasSlots(day: number): boolean {
+    const key = `${this.currentYear}-${(this.currentMonth + 1).toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
+    return this.availableDates.includes(key);
+  }
+
   isSelected(day: number): boolean {
     return this.selectedDay === day;
   }
 
   // ── Interacción ───────────────────────────────────────────────────
   selectDay(day: number | null): void {
-    if (day === null || this.isPast(day)) return;
+    if (day === null || this.isPast(day) || !this.hasSlots(day)) return;
     this.selectedDay = day;
   }
 
@@ -97,7 +101,7 @@ export class SelectDateModal {
   }
 
   confirm(): void {
-    if (!this.selectedDay) return;
+    if (!this.selectedDay || !this.hasSlots(this.selectedDay) || this.isPast(this.selectedDay)) return;
     const label = `${this.selectedDay} de ${MONTH_NAMES[this.currentMonth]} ${this.currentYear}`;
     this.onConfirm.emit(label);
     this.close();
