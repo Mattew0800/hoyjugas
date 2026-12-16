@@ -10,7 +10,11 @@ import {
   ProductDetailModel,
   ProductListModel,
   ProductFilterModel,
-  ProductPageModel
+  ProductPageModel,
+  StockMovementRequestModel,
+  StockMovementFilterModel,
+  StockMovementResponseModel,
+  StockMovementPageModel
 } from '../../screens/internal/models/product.model';
 
 @Injectable({
@@ -84,6 +88,26 @@ export class ProductService {
     return this.http.post(
       `${this.productApiUrl}/toggle-status`,
       { id },
+      { withCredentials: true }
+    );
+  }
+
+  registerStockMovement(
+    movement: StockMovementRequestModel
+  ): Observable<StockMovementResponseModel> {
+    return this.http.post<StockMovementResponseModel>(
+      `${this.productApiUrl}/register-movement`,
+      movement,
+      { withCredentials: true }
+    );
+  }
+
+  getStockMovements(
+    filters: StockMovementFilterModel
+  ): Observable<StockMovementPageModel> {
+    return this.http.post<StockMovementPageModel>(
+      `${this.productApiUrl}/get-movements`,
+      filters,
       { withCredentials: true }
     );
   }

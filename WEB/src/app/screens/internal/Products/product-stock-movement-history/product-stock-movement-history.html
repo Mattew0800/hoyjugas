@@ -1,0 +1,161 @@
+
+<div class="history-overlay">
+  <section class="history-modal">
+
+    <header class="history-header">
+      <div>
+        <h2>Historial de movimientos</h2>
+        <p>Movimientos registrados en el stock de productos</p>
+      </div>
+
+      <button type="button" class="close-button" (click)="closeModal()">
+        ✕
+      </button>
+    </header>
+
+    <div class="history-filters">
+
+      <div class="filter-field">
+        <label for="movement-product">Producto</label>
+        <select id="movement-product" [(ngModel)]="selectedProductId">
+          <option [ngValue]="null">Todos los productos</option>
+          @for (product of products; track product.id) {
+            <option [ngValue]="product.id">
+              {{ product.name }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <label for="movement-type">Tipo</label>
+        <select id="movement-type" [(ngModel)]="selectedType">
+          <option value="">Todos</option>
+          <option value="INGRESO">Ingreso</option>
+          <option value="EGRESO">Egreso</option>
+          <option value="AJUSTE">Ajuste</option>
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <label for="movement-from">Desde</label>
+        <input
+          id="movement-from"
+          type="date"
+          [(ngModel)]="dateFrom">
+      </div>
+
+      <div class="filter-field">
+        <label for="movement-to">Hasta</label>
+        <input
+          id="movement-to"
+          type="date"
+          [(ngModel)]="dateTo">
+      </div>
+
+      <div class="filter-actions">
+        <button type="button" (click)="applyFilters()">
+          Filtrar
+        </button>
+
+        <button type="button" class="clear-filter" (click)="clearFilters()">
+          Limpiar
+        </button>
+      </div>
+
+    </div>
+
+    @if (dateFrom && dateTo && dateFrom > dateTo) {
+      <p class="history-error">
+        La fecha inicial no puede ser posterior a la fecha final.
+      </p>
+    } @else if (errorMessage) {
+      <p class="history-error">{{ errorMessage }}</p>
+    } @else if (loading) {
+      <div class="history-empty">Cargando movimientos...</div>
+    } @else if (movements.length === 0) {
+      <div class="history-empty">
+        No se encontraron movimientos.
+      </div>
+    } @else {
+
+      <div class="history-summary">
+        {{ totalElements }} movimientos encontrados
+      </div>
+
+      <div class="history-table-container">
+        <table class="history-table">
+          <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Número</th>
+            <th>Producto</th>
+            <th>Tipo</th>
+            <th>Cantidad</th>
+            <th>Stock anterior</th>
+            <th>Stock posterior</th>
+            <th>Motivo</th>
+            <th>Registrado por</th>
+          </tr>
+          </thead>
+
+          <tbody>
+            @for (movement of movements; track movement.id) {
+              <tr>
+                <td>
+                  {{ movement.createdAt | date:'dd/MM/yyyy HH:mm' }}
+                </td>
+
+                <td>{{ movement.movementNumber }}</td>
+
+                <td>
+                  <strong>{{ movement.productName }}</strong>
+                  <small>{{ movement.productCode }}</small>
+                </td>
+
+                <td>
+                  <span
+                    class="movement-badge"
+                    [class.income]="movement.type === 'INGRESO'"
+                    [class.expense]="movement.type === 'EGRESO'"
+                    [class.adjustment]="movement.type === 'AJUSTE'">
+                    {{ getMovementLabel(movement.type) }}
+                  </span>
+                </td>
+
+                <td>{{ movement.quantity }}</td>
+                <td>{{ movement.stockBefore }}</td>
+                <td>{{ movement.stockAfter }}</td>
+                <td>{{ movement.reason }}</td>
+                <td>{{ movement.registeredByName }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="history-pagination">
+        <span>
+          Página {{ currentPage + 1 }} de {{ totalPages }}
+        </span>
+
+        <div>
+          <button
+            type="button"
+            (click)="previousPage()"
+            [disabled]="currentPage === 0 || loading">
+            Anterior
+          </button>
+
+          <button
+            type="button"
+            (click)="nextPage()"
+            [disabled]="currentPage + 1 >= totalPages || loading">
+            Siguiente
+          </button>
+        </div>
+      </footer>
+    }
+
+  </section>
+</div>

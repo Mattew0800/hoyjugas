@@ -292,6 +292,8 @@
 
           @if (saving) {
             Guardando...
+          } @else if (isCreatingConfig) {
+            Crear configuración
           } @else {
             Guardar cambios
           }

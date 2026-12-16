@@ -62,3 +62,48 @@ export interface ProductPageModel {
   first: boolean;
   last: boolean;
 }
+
+export type StockMovementType = 'INGRESO' | 'EGRESO' | 'AJUSTE';
+
+export interface StockMovementRequestModel {
+  productId: number;
+  type: StockMovementType;
+  quantity: number;
+  reason: string;
+  employeePin: string;
+}
+
+export interface StockMovementFilterModel {
+  productId?: number;
+  type?: StockMovementType;
+  dateFrom?: string;
+  dateTo?: string;
+  page: number;
+  size: number;
+  sortBy: string;
+  sortDirection: string;
+}
+
+export interface StockMovementResponseModel {
+  id: number;
+  movementNumber: string;
+  productName: string;
+  productCode: string;
+  type: StockMovementType;
+  quantity: number;
+  stockBefore: number;
+  stockAfter: number;
+  reason: string;
+  registeredByName: string;
+  createdAt: string;
+}
+
+export interface StockMovementPageModel {
+  content: StockMovementResponseModel[];
+  totalElements: number;
+  totalPages: number;
+  number: number;
+  size: number;
+  first: boolean;
+  last: boolean;
+}

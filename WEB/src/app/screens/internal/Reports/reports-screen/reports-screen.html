@@ -1,0 +1,167 @@
+
+<app-internal-header />
+
+<div class="layout">
+  <app-internal-side-bar />
+
+  <main class="content">
+
+    <header class="page-header">
+      <div>
+        <h1>Reportes</h1>
+        <p>Generá y descargá reportes de la actividad del negocio.</p>
+      </div>
+    </header>
+
+    @if (errorMessage) {
+      <div class="message error">{{ errorMessage }}</div>
+    }
+
+    @if (successMessage) {
+      <div class="message success">{{ successMessage }}</div>
+    }
+
+    <section class="reports-grid">
+
+      <article class="report-card">
+        <div class="report-icon">💰</div>
+
+        <div class="report-heading">
+          <h2>Resumen de caja</h2>
+          <p>Exportá los movimientos de ingresos y egresos.</p>
+        </div>
+
+        <div class="fields">
+          <div class="field">
+            <label>Desde</label>
+            <input type="datetime-local" [(ngModel)]="cashDateFrom">
+          </div>
+
+          <div class="field">
+            <label>Hasta</label>
+            <input type="datetime-local" [(ngModel)]="cashDateTo">
+          </div>
+
+          <div class="field">
+            <label>Tipo de movimiento</label>
+            <select [(ngModel)]="cashType">
+              <option [ngValue]="null">Todos los tipos</option>
+              <option value="TURNO">Turno</option>
+              <option value="VENTA">Venta</option>
+              <option value="GASTO">Gasto</option>
+              <option value="DEVOLUCION">Devolución</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Método de pago</label>
+            <select [(ngModel)]="cashPaymentMethod">
+              <option [ngValue]="null">Todos los métodos</option>
+              <option value="EFECTIVO">Efectivo</option>
+              <option value="TRANSFERENCIA">Transferencia</option>
+              <option value="MERCADOPAGO">Mercado Pago</option>
+              <option value="DEBITO">Débito</option>
+              <option value="CREDITO">Crédito</option>
+              <option value="INTERNO">Interno</option>
+            </select>
+          </div>
+        </div>
+
+        <button
+          class="export-button"
+          [disabled]="exportingCash"
+          (click)="exportCash()">
+          {{ exportingCash ? 'Generando...' : 'Descargar Excel' }}
+        </button>
+      </article>
+
+      <article class="report-card">
+        <div class="report-icon">📦</div>
+
+        <div class="report-heading">
+          <h2>Movimientos de inventario</h2>
+          <p>Exportá el historial de movimientos de un artículo.</p>
+        </div>
+
+        <div class="fields">
+          <div class="field">
+            <label>Artículo</label>
+            <select
+              [(ngModel)]="selectedInventoryItemId"
+              [disabled]="loadingInventory">
+              <option [ngValue]="null">
+                {{ loadingInventory ? 'Cargando artículos...' : 'Seleccionar artículo' }}
+              </option>
+
+              @for (item of inventoryItems; track item.id) {
+                <option [ngValue]="item.id">{{ item.name }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <button
+          class="export-button"
+          [disabled]="exportingInventory || loadingInventory || !selectedInventoryItemId"
+          (click)="exportInventory()">
+          {{ exportingInventory ? 'Generando...' : 'Descargar Excel' }}
+        </button>
+      </article>
+
+      <article class="report-card">
+        <div class="report-icon">🛍️</div>
+
+        <div class="report-heading">
+          <h2>Movimientos de stock</h2>
+          <p>Exportá los movimientos de stock de tus productos.</p>
+        </div>
+
+        <div class="fields">
+          <div class="field">
+            <label>Producto</label>
+            <select
+              [(ngModel)]="selectedProductId"
+              [disabled]="loadingProducts">
+              <option [ngValue]="null">
+                {{ loadingProducts ? 'Cargando productos...' : 'Seleccionar producto' }}
+              </option>
+
+              @for (product of products; track product.id) {
+                <option [ngValue]="product.id">{{ product.name }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Desde</label>
+            <input type="datetime-local" [(ngModel)]="stockDateFrom">
+          </div>
+
+          <div class="field">
+            <label>Hasta</label>
+            <input type="datetime-local" [(ngModel)]="stockDateTo">
+          </div>
+
+          <div class="field">
+            <label>Tipo de movimiento</label>
+            <select [(ngModel)]="stockType">
+              <option [ngValue]="null">Todos los tipos</option>
+              <option value="INGRESO">Ingreso</option>
+              <option value="EGRESO">Egreso</option>
+              <option value="AJUSTE">Ajuste</option>
+            </select>
+          </div>
+        </div>
+
+        <button
+          class="export-button"
+          [disabled]="exportingStock || loadingProducts || !selectedProductId"
+          (click)="exportStock()">
+          {{ exportingStock ? 'Generando...' : 'Descargar Excel' }}
+        </button>
+      </article>
+
+    </section>
+
+  </main>
+</div>

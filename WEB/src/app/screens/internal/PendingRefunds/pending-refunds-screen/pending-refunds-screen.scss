@@ -1,0 +1,156 @@
+
+:host {
+  display: block;
+  min-height: 100vh;
+  background: #111315;
+  color: #e6edf3;
+}
+
+.layout {
+  display: flex;
+  min-height: 100vh;
+  background: #111315;
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+  margin-left: 105px;
+  padding: 40px;
+  box-sizing: border-box;
+}
+
+.page-header {
+  margin-bottom: 28px;
+
+  h1 {
+    margin: 0 0 8px;
+    color: #fff;
+    font-size: 32px;
+  }
+
+  p {
+    margin: 0;
+    color: #8b949e;
+    font-size: 14px;
+  }
+}
+
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 28px;
+
+  h1 {
+    margin: 0 0 8px;
+    color: #fff;
+    font-size: 32px;
+  }
+
+  p {
+    margin: 0;
+    color: #8b949e;
+    font-size: 14px;
+  }
+}
+
+.refresh-button {
+  padding: 11px 18px;
+  border: 1px solid #a98a43;
+  border-radius: 8px;
+  background: #a98a43;
+  color: #111;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.state-message,
+.empty-state {
+  padding: 32px;
+  border: 1px solid #30363d;
+  border-radius: 10px;
+  background: #171a1d;
+  color: #c9d1d9;
+  text-align: center;
+}
+
+.empty-state {
+  h2 {
+    margin: 0 0 10px;
+    color: #fff;
+    font-size: 20px;
+  }
+
+  p {
+    margin: 0;
+    color: #8b949e;
+  }
+}
+
+.error {
+  color: #f85149;
+}
+
+.table-container {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #30363d;
+  border-radius: 10px;
+}
+
+table {
+  width: 100%;
+  min-width: 950px;
+  border-collapse: collapse;
+  color: #e6edf3;
+
+  th,
+  td {
+    padding: 15px;
+    border-bottom: 1px solid #30363d;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  th {
+    background: #1c2024;
+    color: #c9a75e;
+    font-size: 13px;
+  }
+
+  td {
+    font-size: 14px;
+  }
+
+  tbody tr:hover {
+    background: #1c2024;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+}
+
+.status {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 20px;
+  background: #3a3020;
+  color: #e3bd6c;
+  font-size: 12px;
+}
+
+
+@media (max-width: 800px) {
+  .content {
+    padding: 22px 16px;
+  }
+}

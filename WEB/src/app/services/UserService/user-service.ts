@@ -67,4 +67,12 @@ export class UserService {
       { withCredentials: true }
     );
   }
+
+  promoteToEmployee(email: string) {
+    return this.http.post(
+      `${this.AUTH_API_URL}/promote-to-employee`,
+      { email },
+      { withCredentials: true }
+    );
+  }
 }

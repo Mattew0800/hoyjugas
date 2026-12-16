@@ -78,3 +78,23 @@ export function getExpenseApiUrl(): string {
   const host = window.location.hostname;
   return `http://${host}:8080/hoyjugas/expenses`;
 }
+
+export function getCashMovementApiUrl(): string {
+  const host = window.location.hostname;
+  return `http://${host}:8080/hoyjugas/cash-movements`;
+}
+
+export function getExcelApiUrl(): string {
+  const host = window.location.hostname;
+  return `http://${host}:8080/hoyjugas/excel`;
+}
+
+export function getAccountBalanceApiUrl(): string {
+  const host = window.location.hostname;
+  return `http://${host}:8080/hoyjugas/account-balance`;
+}
+
+export function getTicketApiUrl(): string {
+  const host = window.location.hostname;
+  return `http://${host}:8080/hoyjugas/tickets`;
+}

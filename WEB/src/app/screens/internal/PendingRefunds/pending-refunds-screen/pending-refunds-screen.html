@@ -1,0 +1,74 @@
+
+<app-internal-header />
+
+<div class="layout">
+  <app-internal-side-bar />
+
+
+  <main class="content">
+    <header class="page-header">
+      <div>
+        <h1>Devoluciones pendientes</h1>
+        <p>Consultá los pagos que requieren una devolución.</p>
+      </div>
+
+      <button
+        class="refresh-button"
+        type="button"
+        (click)="loadPendingRefunds()"
+        [disabled]="loading">
+        {{ loading ? 'Actualizando...' : 'Actualizar' }}
+      </button>
+    </header>
+
+    @if (loading) {
+      <div class="state-message">
+        Cargando devoluciones pendientes...
+      </div>
+    } @else if (errorMessage) {
+      <div class="state-message error">
+        {{ errorMessage }}
+      </div>
+    } @else if (pendingRefunds.length === 0) {
+      <div class="empty-state">
+        <h2>No hay devoluciones pendientes</h2>
+        <p>Cuando existan pagos que requieran una devolución, aparecerán en esta sección.</p>
+      </div>
+    } @else {
+      <div class="table-container">
+        <table>
+          <thead>
+          <tr>
+            <th>ID</th>
+            <th>Importe</th>
+            <th>Método de pago</th>
+            <th>Estado</th>
+            <th>Transacción</th>
+            <th>Fecha</th>
+            <th>Observaciones</th>
+          </tr>
+          </thead>
+
+          <tbody>
+            @for (refund of pendingRefunds; track refund.id) {
+              <tr>
+                <td>#{{ refund.id }}</td>
+                <td>{{ refund.amount | currency:'ARS':'symbol':'1.2-2' }}</td>
+                <td>{{ refund.paymentMethod || refund.method || '-' }}</td>
+                <td>
+                <span class="status">
+                  {{ refund.status }}
+                </span>
+                </td>
+                <td>{{ refund.transactionId || '-' }}</td>
+                <td>{{ refund.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+                <td>{{ refund.notes || '-' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </main>
+
+</div>

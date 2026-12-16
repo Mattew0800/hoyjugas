@@ -1,0 +1,293 @@
+<section class="sales-history">
+
+  <header class="history-header">
+    <div>
+      <h2>Historial de ventas</h2>
+      <p>Consultá las ventas registradas en el sistema.</p>
+    </div>
+  </header>
+
+  @if (errorMessage) {
+    <div class="history-error" role="alert">
+      {{ errorMessage }}
+    </div>
+  }
+
+  <div class="history-filters">
+
+    <div class="filter-field">
+      <label for="sale-client-filter">Cliente</label>
+
+      <select id="sale-client-filter" [(ngModel)]="selectedClientId">
+        <option [ngValue]="null">Todos los clientes</option>
+
+        @for (client of clients; track client.id) {
+          <option [ngValue]="client.id">
+            {{ client.name }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="sale-payment-filter">Medio de pago</label>
+
+      <select
+        id="sale-payment-filter"
+        [(ngModel)]="selectedPaymentMethod">
+
+        <option [ngValue]="null">Todos</option>
+
+        @for (method of paymentMethods; track method.value) {
+          <option [ngValue]="method.value">
+            {{ method.label }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="sale-status-filter">Estado</label>
+
+      <select id="sale-status-filter" [(ngModel)]="selectedStatus">
+        <option value="COMPLETADA">Completadas</option>
+        <option value="CANCELADA">Canceladas</option>
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="sale-date-from">Desde</label>
+      <input id="sale-date-from" type="date" [(ngModel)]="dateFrom">
+    </div>
+
+    <div class="filter-field">
+      <label for="sale-date-to">Hasta</label>
+      <input id="sale-date-to" type="date" [(ngModel)]="dateTo">
+    </div>
+
+    <div class="filter-actions">
+      <button type="button" (click)="search()">Buscar</button>
+      <button type="button" class="clear-button" (click)="clearFilters()">
+        Limpiar
+      </button>
+    </div>
+
+  </div>
+
+  <div class="history-summary">
+    <span>{{ totalElements }} ventas</span>
+
+    <strong>
+      Total: {{ totalAmount | currency:'ARS':'symbol':'1.2-2' }}
+    </strong>
+  </div>
+
+  @if (loading) {
+    <div class="history-empty">Cargando ventas...</div>
+  } @else if (sales.length === 0) {
+    <div class="history-empty">No se encontraron ventas.</div>
+  } @else {
+
+    <div class="history-table-container">
+      <table>
+        <thead>
+        <tr>
+          <th>Número</th>
+          <th>Fecha</th>
+          <th>Cliente</th>
+          <th>Medio de pago</th>
+          <th>Total</th>
+          <th>Registrado por</th>
+          <th></th>
+        </tr>
+        </thead>
+
+        <tbody>
+          @for (sale of sales; track sale.id) {
+            <tr>
+              <td>{{ sale.saleNumber }}</td>
+              <td>{{ sale.date | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ sale.clientName }}</td>
+              <td>{{ getPaymentMethodLabel(sale.paymentMethod) }}</td>
+              <td class="amount">
+                {{ sale.totalAmount | currency:'ARS':'symbol':'1.2-2' }}
+              </td>
+              <td>{{ sale.registeredByName }}</td>
+              <td>
+                <button
+                  type="button"
+                  class="detail-button"
+                  (click)="openDetail(sale)">
+                  Ver detalle
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="history-pagination">
+      <span>
+        Página {{ currentPage + 1 }} de {{ totalPages }}
+      </span>
+
+      <div>
+        <button
+          type="button"
+          [disabled]="currentPage === 0 || loading"
+          (click)="previousPage()">
+          Anterior
+        </button>
+
+        <button
+          type="button"
+          [disabled]="currentPage + 1 >= totalPages || loading"
+          (click)="nextPage()">
+          Siguiente
+        </button>
+      </div>
+    </div>
+  }
+
+</section>
+
+@if (loadingDetail) {
+  <div class="detail-overlay">
+    <div class="detail-modal">Cargando detalle...</div>
+  </div>
+}
+
+@if (selectedSale; as sale) {
+  <div class="detail-overlay" (click)="closeDetail()">
+
+    <section
+      class="detail-modal"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()">
+
+      <header>
+        <div>
+          <h2>Detalle de venta</h2>
+          <p>{{ sale.saleNumber }}</p>
+        </div>
+
+        <button type="button" (click)="closeDetail()">✕</button>
+      </header>
+
+      <div class="detail-information">
+        <p><strong>Cliente:</strong> {{ sale.clientName }}</p>
+        <p><strong>Fecha:</strong> {{ sale.date | date:'dd/MM/yyyy HH:mm' }}</p>
+        <p><strong>Medio de pago:</strong> {{ getPaymentMethodLabel(sale.paymentMethod) }}</p>
+        <p><strong>Registrado por:</strong> {{ sale.registeredByName }}</p>
+
+        @if (sale.notes) {
+          <p><strong>Observaciones:</strong> {{ sale.notes }}</p>
+        }
+      </div>
+
+      <h3>Productos vendidos</h3>
+
+      <div class="detail-items">
+        <table>
+          <thead>
+          <tr>
+            <th>Producto</th>
+            <th>Código</th>
+            <th>Cantidad</th>
+            <th>Precio unitario</th>
+            <th>Subtotal</th>
+          </tr>
+          </thead>
+
+          <tbody>
+            @for (item of sale.items; track item.id) {
+              <tr>
+                <td>{{ item.productName }}</td>
+                <td>{{ item.productCode }}</td>
+                <td>{{ item.quantity }}</td>
+                <td>{{ item.unitPrice | currency:'ARS':'symbol':'1.2-2' }}</td>
+                <td>{{ item.subtotal | currency:'ARS':'symbol':'1.2-2' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <footer>
+        <span>Total de la venta</span>
+        <strong>
+          {{ sale.totalAmount | currency:'ARS':'symbol':'1.2-2' }}
+        </strong>
+
+        @if (selectedStatus === 'COMPLETADA') {
+          <button
+            type="button"
+            class="cancel-sale-button"
+            (click)="openCancelModal(sale)">
+            Cancelar venta
+          </button>
+        }
+      </footer>
+
+      @if (showCancelModal && saleToCancel) {
+        <div class="detail-overlay">
+          <section class="detail-modal cancel-modal">
+
+            <header>
+              <div>
+                <h2>Cancelar venta</h2>
+                <p>{{ saleToCancel.saleNumber }}</p>
+              </div>
+
+              <button
+                type="button"
+                (click)="closeCancelModal()"
+                [disabled]="cancellingSaleId !== null">
+                ✕
+              </button>
+            </header>
+
+            <p>
+              Esta operación devolverá las unidades al stock y registrará
+              los movimientos correspondientes.
+            </p>
+
+            <div class="filter-field">
+              <label for="cancel-sale-pin">PIN del empleado</label>
+
+              <input
+                id="cancel-sale-pin"
+                type="password"
+                [(ngModel)]="employeePin"
+                inputmode="numeric"
+                autocomplete="off"
+                [disabled]="cancellingSaleId !== null">
+            </div>
+
+            <footer>
+              <button
+                type="button"
+                class="clear-button"
+                (click)="closeCancelModal()"
+                [disabled]="cancellingSaleId !== null">
+                Volver
+              </button>
+
+              <button
+                type="button"
+                class="cancel-sale-button"
+                (click)="confirmCancelSale()"
+                [disabled]="cancellingSaleId !== null || !employeePin.trim()">
+                {{ cancellingSaleId !== null ? 'Cancelando...' : 'Confirmar cancelación' }}
+              </button>
+            </footer>
+
+          </section>
+        </div>
+      }
+
+    </section>
+  </div>
+}

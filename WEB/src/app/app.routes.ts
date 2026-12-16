@@ -33,6 +33,10 @@ import {SuppliersScreen} from'./screens/internal/Suppliers/suppliers-screen/supp
 import { InventoryScreen } from './screens/internal/Inventory/inventory-screen/inventory-screen';
 import { SalesScreen } from './screens/internal/Sales/sales-screen/sales-screen';
 import { ExpensesScreen } from './screens/internal/Expenses/expenses-screen/expenses-screen';
+import {CashScreen} from './screens/internal/Cash/cash-screen/cash-screen';
+import {ReportsScreen} from './screens/internal/Reports/reports-screen/reports-screen';
+import {AccountBalanceScreen} from './screens/internal/AccountBalance/account-balance-screen/account-balance-screen';
+import {PendingRefundsScreen} from './screens/internal/PendingRefunds/pending-refunds-screen/pending-refunds-screen';
 
 export const routes: Routes = [
   {path:'', component:SplashComponent},
@@ -64,9 +68,13 @@ export const routes: Routes = [
   {path: 'internal/products', component: ProductsScreen, canActivate: [internalAuthGuard], data: { roles: ['ADMIN'] }},
   {path: 'internal/categories', component: CategoriesScreen,canActivate: [internalAuthGuard], data: {roles:['ADMIN']}},
   {path: 'internal/suppliers', component: SuppliersScreen,canActivate: [internalAuthGuard], data: {roles:['ADMIN']}},
-  {path: 'internal/inventory', component: InventoryScreen,canActivate:[internalAuthGuard], data:{roles:['ADMIN']}},
+  {path: 'internal/inventory', component: InventoryScreen,canActivate:[internalAuthGuard]},
   {path:'internal/sales', component:SalesScreen,canActivate:[internalAuthGuard]},
-  {path:'internal/expenses', component:ExpensesScreen,canActivate:[internalAuthGuard],data:{roles: ['ADMIN']}},
+  {path:'internal/expenses', component:ExpensesScreen,canActivate:[internalAuthGuard]},
+  {path:'internal/cash', component:CashScreen, canActivate:[internalAuthGuard], data:{roles: ['ADMIN']}},
+  {path:'internal/reports', component:ReportsScreen, canActivate:[internalAuthGuard], data:{roles: ['ADMIN']}},
+  {path:'internal/account-balance', component:AccountBalanceScreen, canActivate:[internalAuthGuard]},
+  {path:'internal/pending-refunds', component:PendingRefundsScreen, canActivate:[internalAuthGuard]},
   {path:'**', component: Error}
 
 ];

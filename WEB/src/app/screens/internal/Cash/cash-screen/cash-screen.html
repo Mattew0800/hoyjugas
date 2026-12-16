@@ -1,0 +1,189 @@
+
+<app-internal-header />
+
+<div class="layout">
+  <app-internal-side-bar />
+
+  <main class="content">
+
+    <div class="page-header">
+      <div>
+        <h1>Caja</h1>
+        <p>Consultá los ingresos, egresos y movimientos registrados.</p>
+      </div>
+    </div>
+
+    @if (errorMessage) {
+      <div class="error-message">
+        {{ errorMessage }}
+      </div>
+    }
+
+    <section class="summary-grid">
+
+      <article class="summary-card income">
+        <span class="summary-label">Total ingresos</span>
+        <strong>
+          {{ loadingSummary ? 'Cargando...' : formatCurrency(summary.totalIngresos) }}
+        </strong>
+      </article>
+
+      <article class="summary-card outcome">
+        <span class="summary-label">Total egresos</span>
+        <strong>
+          {{ loadingSummary ? 'Cargando...' : formatCurrency(summary.totalEgresos) }}
+        </strong>
+      </article>
+
+      <article class="summary-card balance">
+        <span class="summary-label">Saldo</span>
+        <strong>
+          {{ loadingSummary ? 'Cargando...' : formatCurrency(summary.balance) }}
+        </strong>
+      </article>
+
+    </section>
+
+    <section class="movements-container">
+
+      <div class="filters">
+
+        <div class="filter-field">
+          <label>Desde</label>
+          <input type="datetime-local" [(ngModel)]="dateFrom">
+        </div>
+
+        <div class="filter-field">
+          <label>Hasta</label>
+          <input type="datetime-local" [(ngModel)]="dateTo">
+        </div>
+
+        <div class="filter-field">
+          <label>Tipo de movimiento</label>
+          <select [(ngModel)]="selectedType">
+            <option [ngValue]="null">Todos los tipos</option>
+            @for (type of movementTypes; track type.value) {
+              <option [ngValue]="type.value">{{ type.label }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="filter-field">
+          <label>Método de pago</label>
+          <select [(ngModel)]="selectedPaymentMethod">
+            <option [ngValue]="null">Todos los métodos</option>
+            @for (method of paymentMethods; track method.value) {
+              <option [ngValue]="method.value">{{ method.label }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="filter-field">
+          <label>Empleado</label>
+          <select [(ngModel)]="selectedEmployeeId">
+            <option [ngValue]="null">Todos los empleados</option>
+            @for (employee of employees; track employee.id) {
+              <option [ngValue]="employee.id">{{ employee.name }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="filter-actions">
+          <button class="btn-primary" (click)="applyFilters()">
+            Filtrar
+          </button>
+
+          <button class="btn-secondary" (click)="clearFilters()">
+            Limpiar
+          </button>
+        </div>
+
+      </div>
+
+      <div class="table-header">
+        <div>
+          <h2>Movimientos</h2>
+          <p>Historial de operaciones de caja.</p>
+        </div>
+
+        <span class="results-count">
+          {{ totalElements }} registros
+        </span>
+      </div>
+
+      @if (loading) {
+        <div class="empty-state">Cargando movimientos...</div>
+      } @else if (movements.length === 0) {
+        <div class="empty-state">
+          No hay movimientos para los filtros seleccionados.
+        </div>
+      } @else {
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+            <tr>
+              <th>NÚMERO</th>
+              <th>FECHA</th>
+              <th>TIPO</th>
+              <th>CLIENTE / CONCEPTO</th>
+              <th>MÉTODO DE PAGO</th>
+              <th>REGISTRADO POR</th>
+              <th class="amount-column">IMPORTE</th>
+            </tr>
+            </thead>
+
+            <tbody>
+              @for (movement of movements; track movement.id) {
+                <tr>
+                  <td>{{ movement.receiptNumber || '-' }}</td>
+                  <td>{{ movement.date | date:'dd/MM/yyyy HH:mm' }}</td>
+                  <td>
+                    <span class="movement-type"
+                          [class.income-type]="isIncome(movement.type)"
+                          [class.outcome-type]="!isIncome(movement.type)">
+                      {{ getMovementTypeLabel(movement.type) }}
+                    </span>
+                  </td>
+                  <td>{{ movement.clientOrConcept || '-' }}</td>
+                  <td>{{ getPaymentMethodLabel(movement.paymentMethod) }}</td>
+                  <td>{{ movement.registeredByName || '-' }}</td>
+                  <td class="amount-column"
+                      [class.income-amount]="isIncome(movement.type)"
+                      [class.outcome-amount]="!isIncome(movement.type)">
+                    {{ formatCurrency(movement.amount) }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pagination">
+          <span>
+            Página {{ page + 1 }} de {{ totalPages }}
+          </span>
+
+          <div>
+            <button
+              class="btn-secondary"
+              [disabled]="page === 0"
+              (click)="previousPage()">
+              Anterior
+            </button>
+
+            <button
+              class="btn-secondary"
+              [disabled]="page + 1 >= totalPages"
+              (click)="nextPage()">
+              Siguiente
+            </button>
+          </div>
+        </div>
+
+      }
+
+    </section>
+
+  </main>
+</div>

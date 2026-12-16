@@ -1,3 +1,4 @@
+
 <app-internal-header />
 
 <div class="layout">
@@ -18,11 +19,13 @@
           ↻ Actualizar
         </button>
 
-        <button
-          class="create-button"
-          (click)="openCreateModal()">
-          + Nuevo artículo
-        </button>
+        @if (isAdmin) {
+          <button
+            class="create-button"
+            (click)="openCreateModal()">
+            + Nuevo artículo
+          </button>
+        }
       </div>
     </div>
 
@@ -38,10 +41,12 @@
         <strong>{{ lowStockItems }}</strong>
       </article>
 
-      <article class="summary-card inactive">
-        <span>Artículos inactivos</span>
-        <strong>{{ inactiveItems }}</strong>
-      </article>
+      @if (isAdmin) {
+        <article class="summary-card inactive">
+          <span>Artículos inactivos</span>
+          <strong>{{ inactiveItems }}</strong>
+        </article>
+      }
 
     </section>
 
@@ -97,7 +102,6 @@
 
       } @else {
 
-        <!-- TABLA -->
         <div class="table-wrapper">
 
           <table>
@@ -109,7 +113,9 @@
               <th>CANTIDAD ACTUAL</th>
               <th>CANTIDAD MÍNIMA</th>
               <th>ESTADO DE STOCK</th>
-              <th>ESTADO</th>
+              @if (isAdmin) {
+                <th>ESTADO</th>
+              }
               <th>ACCIONES</th>
             </tr>
             </thead>
@@ -164,46 +170,55 @@
                     </span>
                   </td>
 
-                  <td>
-                    <span
-                      class="status-badge"
-                      [class.active]="item.isActive"
-                      [class.inactive]="!item.isActive">
+                  @if (isAdmin) {
+                    <td>
+                      <span
+                        class="status-badge"
+                        [class.active]="item.isActive"
+                        [class.inactive]="!item.isActive">
 
-                      {{ item.isActive ? 'Activo' : 'Inactivo' }}
+                        {{ item.isActive ? 'Activo' : 'Inactivo' }}
 
-                    </span>
-                  </td>
+                      </span>
+                    </td>
+                  }
 
                   <td class="actions-cell">
 
-                    <button
-                      class="edit-button"
-                      (click)="openEditModal(item)">
-                      Editar
-                    </button>
+                    @if (isAdmin) {
+                      <button
+                        class="edit-button"
+                        (click)="openEditModal(item)">
+                        Editar
+                      </button>
 
-                    <button
-                      class="toggle-button"
-                      [class.activate]="!item.isActive"
-                      (click)="toggleItemStatus(item)">
+                      <button
+                        class="toggle-button"
+                        [class.activate]="!item.isActive"
+                        (click)="toggleItemStatus(item)">
 
-                      {{ item.isActive ? 'Desactivar' : 'Activar' }}
+                        {{ item.isActive ? 'Desactivar' : 'Activar' }}
 
-                    </button>
+                      </button>
+                    }
 
                     <button
                       class="movement-button"
+                      [disabled]="loadingMovementItem"
                       (click)="openMovementModal(item)">
-                      Movimiento
+
+                      {{ loadingMovementItem ? 'Cargando...' : 'Movimiento' }}
+
                     </button>
 
-                    <button
-                      type="button"
-                      class="history-button"
-                      (click)="openHistoryModal(item)">
-                      Historial
-                    </button>
+                    @if (isAdmin) {
+                      <button
+                        type="button"
+                        class="history-button"
+                        (click)="openHistoryModal(item)">
+                        Historial
+                      </button>
+                    }
 
                   </td>
 
@@ -223,7 +238,7 @@
   </main>
 </div>
 
-@if (showModal) {
+@if (showModal && isAdmin) {
   <app-inventory-modal
     [item]="selectedItem"
     (close)="onModalClose($event)">

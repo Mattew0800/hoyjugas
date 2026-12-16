@@ -257,57 +257,63 @@
             Mercado Pago
           </option>
 
+          <option value="CUENTA_CORRIENTE">
+            Cuenta corriente
+          </option>
+
         </select>
 
       </div>
 
+      @if (form.get('paymentMethod')?.value !== 'CUENTA_CORRIENTE') {
+        <div class="form-group">
 
-      <div class="form-group">
+          <label>
+            Forma de pago
+          </label>
 
-        <label>
-          Forma de pago
-        </label>
+          <div class="payment-type-selector">
 
-        <div class="payment-type-selector">
+            <button
+              type="button"
+              [class.active]="paymentType === 'deposit'"
+              (click)="setPaymentType('deposit')"
+              [disabled]="loading || previewLoading">
 
-          <button
-            type="button"
-            [class.active]="paymentType === 'deposit'"
-            (click)="setPaymentType('deposit')"
-            [disabled]="loading || previewLoading">
+              Seña
 
-            Seña
+            </button>
 
-          </button>
+            <button
+              type="button"
+              [class.active]="paymentType === 'full'"
+              (click)="setPaymentType('full')"
+              [disabled]="loading || previewLoading">
 
-          <button
-            type="button"
-            [class.active]="paymentType === 'full'"
-            (click)="setPaymentType('full')"
-            [disabled]="loading || previewLoading">
+              Pago completo
 
-            Pago completo
+            </button>
 
-          </button>
+          </div>
 
         </div>
 
-      </div>
 
+        <div class="form-group">
 
-      <div class="form-group">
+          <label for="transactionId">
+            ID de transacción
+          </label>
 
-        <label for="transactionId">
-          ID de transacción
-        </label>
+          <input
+            id="transactionId"
+            type="text"
+            placeholder="Opcional"
+            formControlName="transactionId">
 
-        <input
-          id="transactionId"
-          type="text"
-          placeholder="Opcional"
-          formControlName="transactionId">
+        </div>
+      }
 
-      </div>
 
 
       <div class="form-group">

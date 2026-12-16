@@ -6,6 +6,7 @@ import { CommonModule } from '@angular/common';
 import { ExpenseService } from '../../../../services/ExpenseService/expense-service';
 import { SupplierService } from '../../../../services/SupplierService/supplier-service';
 import { ErrorHandlerService } from '../../../../services/ErrorHandlerService/error-handler.service';
+import { RoleService } from '../../../../services/RoleService/role-service';
 
 import { ExpensesModal } from '../expenses-modal/expenses-modal';
 
@@ -54,6 +55,10 @@ export class ExpensesScreen implements OnInit {
   selectedConceptId: number | null = null;
   selectedSupplierId: number | null = null;
 
+  showExpenseDetailModal = false;
+  loadingExpenseDetail = false;
+  selectedExpense: ExpenseModel | null = null;
+
   dateFrom = '';
   dateTo = '';
 
@@ -82,16 +87,24 @@ export class ExpensesScreen implements OnInit {
   constructor(
     private expenseService: ExpenseService,
     private supplierService: SupplierService,
-    private errorHandler: ErrorHandlerService
+    private errorHandler: ErrorHandlerService,
+    public roleService: RoleService
   ) {}
 
   ngOnInit(): void {
     this.loadConcepts();
     this.loadSuppliers();
-    this.loadExpenses();
+
+    if (this.roleService.isAdmin()) {
+      this.loadExpenses();
+    }
   }
 
   loadExpenses(): void {
+    if (!this.roleService.isAdmin()) {
+      return;
+    }
+
     const requestId = ++this.expensesRequestId;
 
     this.loading = true;
@@ -133,7 +146,11 @@ export class ExpensesScreen implements OnInit {
   }
 
   loadConcepts(): void {
-    this.expenseService.getAllConcepts().subscribe({
+    const request$ = this.roleService.isAdmin()
+      ? this.expenseService.getAllConcepts()
+      : this.expenseService.getActiveConcepts();
+
+    request$.subscribe({
       next: response => {
         this.concepts = response;
       },
@@ -144,7 +161,11 @@ export class ExpensesScreen implements OnInit {
   }
 
   loadSuppliers(): void {
-    this.supplierService.getAllSuppliers().subscribe({
+    const request$ = this.roleService.isAdmin()
+      ? this.supplierService.getAllSuppliers()
+      : this.supplierService.getActiveSuppliers();
+
+    request$.subscribe({
       next: response => {
         this.suppliers = response;
         this.activeSuppliers = response.filter(
@@ -195,13 +216,20 @@ export class ExpensesScreen implements OnInit {
     this.showExpenseModal = false;
 
     if (created) {
-      this.page = 0;
-      this.loadExpenses();
+      if (this.roleService.isAdmin()) {
+        this.page = 0;
+        this.loadExpenses();
+      }
+
       this.successMessage = 'Gasto registrado correctamente.';
     }
   }
 
   openConceptModal(): void {
+    if (!this.roleService.isAdmin()) {
+      return;
+    }
+
     this.conceptName = '';
     this.conceptIsExtra = false;
     this.errorMessage = '';
@@ -217,6 +245,10 @@ export class ExpensesScreen implements OnInit {
   }
 
   saveConcept(): void {
+    if (!this.roleService.isAdmin()) {
+      return;
+    }
+
     if (!this.conceptName.trim()) {
       this.errorMessage = 'Ingresá el nombre del concepto.';
       return;
@@ -243,6 +275,10 @@ export class ExpensesScreen implements OnInit {
   }
 
   toggleConceptStatus(concept: ExpenseConceptModel): void {
+    if (!this.roleService.isAdmin()) {
+      return;
+    }
+
     const action = concept.isActive ? 'desactivar' : 'activar';
 
     if (!confirm(
@@ -301,5 +337,29 @@ export class ExpensesScreen implements OnInit {
     return expense.detail?.startsWith('Ingreso de mercadería -')
       ? 'Ingreso de mercadería'
       : 'Gasto manual';
+  }
+
+  openExpenseDetail(id: number): void {
+    this.errorMessage = '';
+    this.selectedExpense = null;
+    this.loadingExpenseDetail = true;
+    this.showExpenseDetailModal = true;
+
+    this.expenseService.getExpense(id).subscribe({
+      next: response => {
+        this.selectedExpense = response;
+        this.loadingExpenseDetail = false;
+      },
+      error: error => {
+        this.errorMessage = this.errorHandler.getMessage(error);
+        this.loadingExpenseDetail = false;
+      }
+    });
+  }
+
+  closeExpenseDetail(): void {
+    this.showExpenseDetailModal = false;
+    this.selectedExpense = null;
+    this.loadingExpenseDetail = false;
   }
 }
