@@ -223,13 +223,8 @@
             id="check"
             [class.checkbox-error]="form.get('terms')?.invalid && form.get('terms')?.touched"
           />
-          <label
-            
-            for="check"
-            [class.label-error]="form.get('terms')?.invalid && form.get('terms')?.touched"
-            
-          >
-            Acepto los <a class="terms" [class.terms-error]="form.get('terms')?.invalid && form.get('terms')?.touched" href="">términos y condiciones</a>
+          <label for="check">
+            Acepto los <a class="terms" [class.terms-error]="form.get('terms')?.invalid && form.get('terms')?.touched" routerLink="/terms">términos y condiciones</a>
           </label>
 
 

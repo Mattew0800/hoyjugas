@@ -239,6 +239,19 @@ export class BookingService {
     );
   }
 
+  getTerms(): Observable<string> {
+    return this.http.get(
+      `${this.bookingApiUrl}/get-terms`,
+      {
+        responseType: 'text'
+      }
+    );
+  }
+
+
+
+
+
 
 
 

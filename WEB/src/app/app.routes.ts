@@ -33,6 +33,7 @@ import {SuppliersScreen} from'./screens/internal/Suppliers/suppliers-screen/supp
 import { InventoryScreen } from './screens/internal/Inventory/inventory-screen/inventory-screen';
 import { SalesScreen } from './screens/internal/Sales/sales-screen/sales-screen';
 import { ExpensesScreen } from './screens/internal/Expenses/expenses-screen/expenses-screen';
+import {TermsComponent} from './screens/terms/terms.component';
 
 export const routes: Routes = [
   {path:'', component:SplashComponent},
@@ -52,11 +53,10 @@ export const routes: Routes = [
   {path:'change-password', component:ChangePassword, canActivate:[authGuard]},
   {path:'my-bookings', component:HistoryBookings, canActivate:[authGuard]},
   {path:'booking-details', component:BookingDetailsComponent, canActivate:[authGuard]},
-  {path:'internal/login', component:InternalLogin},
-  {path:'internal/dashboard', component: Dashboard, canActivate:[internalAuthGuard]},
-  {path:'internal/spaces',component: SpacesScreen, canActivate:[internalAuthGuard]},
-  {path:'internal/employees', component:EmployeesScreen, canActivate:[internalAuthGuard]},
+
   {path:'contact', component: Contact, canActivate: [authGuard]},
+  {path:'terms', component: TermsComponent, canActivate: [guestGuard]},
+
   {path:'internal/spaces',component: SpacesScreen, canActivate:[internalAuthGuard], data: { roles: ['ADMIN'] }},
   {path:'internal/employees', component:EmployeesScreen, canActivate:[internalAuthGuard], data: { roles: ['ADMIN'] }},
   {path:'internal/customers', component:CustomersScreen, canActivate:[internalAuthGuard]},
@@ -67,6 +67,10 @@ export const routes: Routes = [
   {path: 'internal/inventory', component: InventoryScreen,canActivate:[internalAuthGuard], data:{roles:['ADMIN']}},
   {path:'internal/sales', component:SalesScreen,canActivate:[internalAuthGuard]},
   {path:'internal/expenses', component:ExpensesScreen,canActivate:[internalAuthGuard],data:{roles: ['ADMIN']}},
+  {path:'internal/login', component:InternalLogin},
+  {path:'internal/dashboard', component: Dashboard, canActivate:[internalAuthGuard]},
+  {path:'internal/spaces',component: SpacesScreen, canActivate:[internalAuthGuard]},
+  {path:'internal/employees', component:EmployeesScreen, canActivate:[internalAuthGuard]},
   {path:'**', component: Error}
 
 ];

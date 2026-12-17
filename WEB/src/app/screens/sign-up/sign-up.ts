@@ -1,7 +1,7 @@
 // sign-up.ts
 
 import {Component, HostListener, Inject, OnDestroy, OnInit, Renderer2, AfterViewInit} from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   AbstractControl,
   FormControl,
@@ -22,7 +22,8 @@ import {RegisterRequestDTO} from '../../models/RegisterRequestDTO';
   templateUrl: './sign-up.html',
   imports: [
     FormsModule,
-    ReactiveFormsModule
+    ReactiveFormsModule,
+    RouterLink
   ],
   styleUrls: ['./sign-up.scss']
 })

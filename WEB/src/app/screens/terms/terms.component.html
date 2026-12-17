@@ -1,0 +1,32 @@
+<main class="terms-screen">
+  <button type="button" class="back-button" (click)="goBack()" aria-label="Volver a la pantalla anterior">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+    Volver
+  </button>
+
+  <header class="terms-header">
+    <span class="eyebrow">INFORMACIÓN LEGAL</span>
+    <h1>Términos y condiciones</h1>
+    <p>Lee las condiciones antes de realizar tu reserva.</p>
+  </header>
+
+  <section class="terms-card" aria-label="Términos y condiciones">
+    @if (isLoading) {
+      <div class="state-message" role="status">
+        <span class="loading-indicator" aria-hidden="true"></span>
+        <p>Cargando términos y condiciones...</p>
+      </div>
+    } @else if (hasError) {
+      <div class="state-message" role="alert">
+        <p>No pudimos cargar los términos y condiciones.</p>
+        <button type="button" class="retry-button" (click)="loadTerms()">Volver a intentar</button>
+      </div>
+    } @else if (terms) {
+      <div class="terms-content">{{ terms }}</div>
+    } @else {
+      <div class="state-message">
+        <p>Los términos y condiciones no están disponibles por el momento.</p>
+      </div>
+    }
+  </section>
+</main>

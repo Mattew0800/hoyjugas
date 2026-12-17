@@ -210,7 +210,7 @@ public class BookingController {
     }
 
     @GetMapping("/get-terms")
-    public ResponseEntity<Map<String, String>> getTerms() {
-        return ResponseEntity.ok(Map.of("Terminos y condiciones: ", bookingService.getTermsAndConditions()));
+    public ResponseEntity<String> getTerms() {
+        return ResponseEntity.ok(bookingService.getTermsAndConditions());
     }
 }
