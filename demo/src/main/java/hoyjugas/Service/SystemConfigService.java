@@ -52,6 +52,7 @@ public class SystemConfigService {
         config.setRecurringDepositMultiplier(dto.getRecurringDepositMultiplier());
         config.setSportsComplexName(dto.getSportsComplexName());
         config.setAddress(dto.getAddress());
+        config.setOnVacation(dto.isOnVacation());
         return config;
     }
 
@@ -63,11 +64,18 @@ public class SystemConfigService {
         config.setRecurringInitialDepositTurns(dto.getRecurringInitialDepositTurns());
         config.setMaxRecurringCancellations(dto.getMaxRecurringCancellations());
         config.setRecurringDepositMultiplier(dto.getRecurringDepositMultiplier());
+        config.setOnVacation(dto.isOnVacation());
     }
 
     public String getTermsAndConditions() {
         return systemConfigRepository.findById(1)
                 .map(SystemConfig::getTermsAndConditions)
                 .orElse("");
+    }
+
+    public boolean isOnVacation() {
+        return systemConfigRepository.findById(1)
+                .map(SystemConfig::isOnVacation)
+                .orElse(false);
     }
 }

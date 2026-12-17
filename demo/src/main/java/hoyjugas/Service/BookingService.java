@@ -820,4 +820,8 @@ public class BookingService extends BaseBookingService {
     public String getTermsAndConditions() {
         return systemConfigService.getTermsAndConditions();
     }
+
+    public boolean isOnVacation(){
+        return systemConfigService.isOnVacation();
+    }
 }

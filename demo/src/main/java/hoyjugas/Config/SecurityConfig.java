@@ -83,6 +83,7 @@ public class SecurityConfig {
                                 "/bookings/get-terms",
                                 "/bookings/availability-next-30-days",
                                 "/bookings/get-deposit-value",
+                                "/bookings/is-on-vacation",
                                 "/webhooks/mp",
                                 "/bookings/availability-next-30-days",
                                 "/user/me"

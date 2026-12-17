@@ -213,4 +213,9 @@ public class BookingController {
     public ResponseEntity<Map<String, String>> getTerms() {
         return ResponseEntity.ok(Map.of("Terminos y condiciones: ", bookingService.getTermsAndConditions()));
     }
+
+    @GetMapping("/is-on-vacation")
+    public ResponseEntity<Boolean> isOnVacation() {
+        return ResponseEntity.ok(bookingService.isOnVacation());
+    }
 }
