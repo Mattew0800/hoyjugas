@@ -69,13 +69,14 @@ public abstract class BaseBookingService{
         BigDecimal totalPaid = payments.stream()
                 .filter(p -> p.getStatus() == PaymentStatus.PAGADO)
                 .filter(p -> p.getType() != PaymentType.DEVOLUCION)
+                .filter(p -> p.getType() != PaymentType.DEVOLUCION_PENDIENTE)
                 .map(Payment::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal totalReturned = payments.stream()
                 .filter(p -> p.getStatus() == PaymentStatus.PAGADO
                         || p.getStatus() == PaymentStatus.REEMBOLSADO)
-                .filter(p -> p.getType() == PaymentType.DEVOLUCION)
+                .filter(p -> p.getType() == PaymentType.DEVOLUCION_PENDIENTE)
                 .map(Payment::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal netPaid = totalPaid.subtract(totalReturned);
