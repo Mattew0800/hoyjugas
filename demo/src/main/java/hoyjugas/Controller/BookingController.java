@@ -208,4 +208,9 @@ public class BookingController {
     public ResponseEntity<SpaceSimpleResponseDTO>getDepositValue(@Valid @RequestBody SpaceIdRequestDTO dto){
         return ResponseEntity.ok(spaceService.getSpaceDepositValue(dto.getSpaceId()));
     }
+
+    @GetMapping("/get-terms")
+    public ResponseEntity<Map<String, String>> getTerms() {
+        return ResponseEntity.ok(Map.of("Terminos y condiciones: ", bookingService.getTermsAndConditions()));
+    }
 }

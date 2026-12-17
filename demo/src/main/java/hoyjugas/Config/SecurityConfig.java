@@ -80,6 +80,7 @@ public class SecurityConfig {
                                 "/bookings/spaces-card",
                                 "/bookings/space-card",
                                 "/bookings/availability",
+                                "/bookings/get-terms",
                                 "/bookings/availability-next-30-days",
                                 "/bookings/get-deposit-value",
                                 "/webhooks/mp",
