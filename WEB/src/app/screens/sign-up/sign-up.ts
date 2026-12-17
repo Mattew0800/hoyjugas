@@ -29,6 +29,8 @@ import {RegisterRequestDTO} from '../../models/RegisterRequestDTO';
 })
 export class SignUp implements OnInit, OnDestroy, AfterViewInit{
 
+  private static savedFormValues: Record<string, unknown> | null = null;
+
   screenWidth = window.innerWidth;
   private scrollInterval: any;
 
@@ -47,7 +49,7 @@ export class SignUp implements OnInit, OnDestroy, AfterViewInit{
     public authService: AuthService
   ) {
     this.form = new FormGroup({
-        name: new FormControl('',[
+        name: new FormControl(SignUp.savedFormValues?.['name'] ?? '',[
           Validators.required,
           Validators.pattern(/^(?:[A-Za-zÁÉÍÓÚáéíóúÑñ]{2,}|de|del|la|los|san)(?:\s(?:[A-Za-zÁÉÍÓÚáéíóúÑñ]{2,}|de|del|la|los|san))+$/i),
           // Solo letras (con tildes/ñ), al menos dos palabras (espacio en medio)
@@ -56,19 +58,19 @@ export class SignUp implements OnInit, OnDestroy, AfterViewInit{
           CustomValidators.maxWordsValidator(5)
         ]),
 
-      phone: new FormControl('',[
+      phone: new FormControl(SignUp.savedFormValues?.['phone'] ?? '',[
         Validators.required,
         Validators.pattern(/^([0-9]{2,4})\s?([0-9]{7,8})$|^([0-9]{2,4})\s?([0-9]{3})\s?([0-9]{4,5})$/),
         CustomValidators.argentinePhoneValidator()
       ]),
 
-      dni: new FormControl('',[
+      dni: new FormControl(SignUp.savedFormValues?.['dni'] ?? '',[
         Validators.required,
         Validators.pattern(/^([0-9]{1,3}\.?){2}[0-9]{3,4}$|^[0-9]{7,10}$/),
         CustomValidators.argentineDniValidator()
       ]),
 
-      email: new FormControl('', [
+      email: new FormControl(SignUp.savedFormValues?.['email'] ?? '', [
         Validators.required,
         Validators.pattern(/^(?!.*\.{2})[a-zA-Z0-9](?:[a-zA-Z0-9._%+-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?)*\.[a-zA-Z]{2,}$/),
         Validators.maxLength(254)
@@ -79,15 +81,18 @@ export class SignUp implements OnInit, OnDestroy, AfterViewInit{
         //Permite subdominios
       ]),
 
-      password: new FormControl('', [Validators.required, Validators.minLength(6), Validators.pattern(/\S/)]),
+      password: new FormControl(SignUp.savedFormValues?.['password'] ?? '', [Validators.required, Validators.minLength(6), Validators.pattern(/\S/)]),
 
-      confirmPassword: new FormControl('', [
+      confirmPassword: new FormControl(SignUp.savedFormValues?.['confirmPassword'] ?? '', [
         Validators.required,
       ]),
 
-      terms: new FormControl(false, [Validators.requiredTrue])
+      terms: new FormControl(SignUp.savedFormValues?.['terms'] ?? false, [Validators.requiredTrue])
 
-    }, { validators: CustomValidators.passwordsMatchValidator() })
+    }, { validators: CustomValidators.passwordsMatchValidator() });
+    this.form.valueChanges.subscribe(values => {
+      SignUp.savedFormValues = values;
+    });
   }
 
   ngOnInit() {
@@ -165,6 +170,7 @@ export class SignUp implements OnInit, OnDestroy, AfterViewInit{
 
     this.authService.registerUser(user).subscribe({
       next: (r)=>{
+        SignUp.savedFormValues = null;
         this.router.navigate(['/sign-in']);
       },
       error:(e)=>{
