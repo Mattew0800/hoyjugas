@@ -64,4 +64,10 @@ public class SystemConfigService {
         config.setMaxRecurringCancellations(dto.getMaxRecurringCancellations());
         config.setRecurringDepositMultiplier(dto.getRecurringDepositMultiplier());
     }
+
+    public String getTermsAndConditions() {
+        return systemConfigRepository.findById(1)
+                .map(SystemConfig::getTermsAndConditions)
+                .orElse("");
+    }
 }

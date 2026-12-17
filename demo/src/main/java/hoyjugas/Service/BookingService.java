@@ -39,7 +39,7 @@ public class BookingService extends BaseBookingService {
     private final SpaceScheduleRepository spaceScheduleRepository;
     private final PaymentRepository paymentRepository;
     private final WhatsAppService whatsAppService;
-    private final CashMovementRepository cashMovementRepository;
+    private final SystemConfigService systemConfigService;
     private final ComplexScheduleRepository complexScheduleRepository;
     private final MercadoPagoService mercadoPagoService;
 
@@ -49,7 +49,7 @@ public class BookingService extends BaseBookingService {
             BookingRepository bookingRepository,
             SpaceRepository spaceRepository,
             UserRepository userRepository,
-            PricingService pricingService, SpaceScheduleRepository spaceScheduleRepository, PaymentRepository paymentRepository, MercadoPagoService mercadoPagoService, WhatsAppService whatsAppService,CashMovementRepository cashMovementRepository,ComplexScheduleRepository complexScheduleRepository) {
+            PricingService pricingService, SpaceScheduleRepository spaceScheduleRepository, PaymentRepository paymentRepository, MercadoPagoService mercadoPagoService, WhatsAppService whatsAppService, SystemConfigService systemConfigService, ComplexScheduleRepository complexScheduleRepository) {
         super(bookingNotificationRepository, systemConfigRepository,userRepository,spaceRepository,paymentRepository,bookingRepository);
         this.bookingRepository = bookingRepository;
         this.spaceRepository = spaceRepository;
@@ -58,7 +58,7 @@ public class BookingService extends BaseBookingService {
         this.spaceScheduleRepository=spaceScheduleRepository;
         this.paymentRepository=paymentRepository;
         this.whatsAppService = whatsAppService;
-        this.cashMovementRepository=cashMovementRepository;
+        this.systemConfigService = systemConfigService;
         this.complexScheduleRepository = complexScheduleRepository;
         this.mercadoPagoService = mercadoPagoService;
     }
@@ -815,5 +815,9 @@ public class BookingService extends BaseBookingService {
         PaymentStatusDTO paymentStatusDTO = new PaymentStatusDTO();
         paymentStatusDTO.setPaymentStatus(booking.getPaymentStatus().toString());
         return paymentStatusDTO;
+    }
+
+    public String getTermsAndConditions() {
+        return systemConfigService.getTermsAndConditions();
     }
 }
