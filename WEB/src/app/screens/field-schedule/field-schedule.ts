@@ -3,7 +3,7 @@ import { Header } from '../header/header';
 import { BottomNavbar } from '../bottom-navbar/bottom-navbar';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { SelectDateModal } from '../../components/select-date-modal/select-date-modal';
 import { BookingStateService } from '../../services/BookingStateService/booking-state-service';
 import { BookingService } from '../../services/BookingService/booking-service';
@@ -49,16 +49,38 @@ export class FieldSchedule implements OnInit {
 
   private availabilityIndex = new Map<string, number>();
 
+  get availableDateKeys(): string[] {
+    return Array.from(this.availabilityIndex.entries())
+      .filter(([, slots]) => slots > 0)
+      .map(([date]) => date);
+  }
+
   private bookingState = inject(BookingStateService);
   private bookingService = inject(BookingService);
+  private route = inject(ActivatedRoute);
 
   constructor(private router: Router) { }
 
   ngOnInit(): void {
+    const spaceIdParam = this.route.snapshot.queryParamMap.get('spaceId');
+    const spaceId = Number(spaceIdParam);
+    if (!spaceIdParam || !Number.isInteger(spaceId) || spaceId <= 0) {
+      this.router.navigate(['/booking']);
+      return;
+    }
+
+    this.bookingState.patch({ spaceId });
     const draft = this.bookingState.snapshot;
     this.fieldName = [draft.spaceName, draft.spaceType].filter(Boolean).join(' • ') || 'Cancha';
 
-    this.bookingService.availabilityNext30Days().subscribe({
+    if (draft.spaceId === null) {
+      this.dates = this.buildFallbackDates();
+      this.isLoading = false;
+      this.loadError = true;
+      return;
+    }
+
+    this.bookingService.availabilityNext30Days(draft.spaceId).subscribe({
       next: (response) => {
 
         this.availabilityIndex.clear();

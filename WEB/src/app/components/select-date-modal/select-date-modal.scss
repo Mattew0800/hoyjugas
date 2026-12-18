@@ -12,6 +12,9 @@
 
 .modal-sheet {
   width: 100%;
+  max-height: 90dvh;
+  min-height: 440px;
+  box-sizing: border-box;
   background: #121216;
   border-top-left-radius: 24px;
   border-top-right-radius: 24px;
@@ -62,21 +65,32 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 16px;
+  min-height: 24px;
+  gap: 8px;
   color: #FFFFFF;
   font-size: 14px;
   font-weight: 600;
 
   .nav-arrow {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    padding: 0;
     background: none;
     border: none;
     color: #A1A1AA;
     font-size: 16px;
     cursor: pointer;
   }
+
+  .month-title {
+    flex: 0 0 140px;
+    text-align: center;
+  }
 }
 
 .calendar-grid {
+  min-height: 294px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -85,7 +99,7 @@
     display: grid;
     grid-template-columns: repeat(7, 1fr);
     text-align: center;
-    color: #71717A;
+    color: #cea764;
     font-size: 12px;
     font-weight: 600;
   }
@@ -118,8 +132,21 @@
       }
 
       &.past {
-        opacity: 0.25;
+        background-color: transparent;
+        color: #71717A;
         pointer-events: none;
+      }
+
+      &[disabled],
+      &.past[disabled] {
+        appearance: none;
+        -webkit-appearance: none;
+        background: transparent !important;
+        background-color: transparent !important;
+        background-image: none !important;
+        color: #71717A;
+        opacity: 1;
+        -webkit-text-fill-color: #71717A;
       }
 
       &.empty {
@@ -152,6 +179,20 @@
     font-size: 15px;
     font-weight: 600;
     cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+
+    &:disabled {
+      background-color: #FFFFFF !important;
+      opacity: 1 !important;
+      filter: none !important;
+      cursor: not-allowed;
+    }
+
+    &:disabled span {
+      color: #050505;
+      opacity: 0.4;
+    }
   }
 }
 

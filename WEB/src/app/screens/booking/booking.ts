@@ -97,7 +97,7 @@ export class Booking implements OnInit {
       spaceType: selectedSpace?.type ?? null,
       spaceDeposit: selectedSpace?.depositValue ?? null,
     });
-    this.router.navigate(['/field-schedule/date-selection']);
+    this.router.navigate(['/field-schedule/date-selection'], { queryParams: { spaceId } });
   }
 
   getSpacesCard() {

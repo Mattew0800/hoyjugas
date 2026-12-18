@@ -1,7 +1,7 @@
 
 import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
   Subject,
   takeUntil,
@@ -18,6 +18,7 @@ import { BottomNavbar } from '../bottom-navbar/bottom-navbar';
 
 import { BookingStateService } from '../../services/BookingStateService/booking-state-service';
 import { BookingService } from '../../services/BookingService/booking-service';
+import { SpaceService } from '../../services/SpaceService/SpaceService';
 
 export interface PaymentOption {
   id: string;
@@ -36,8 +37,10 @@ export interface PaymentOption {
 export class StepPaymentSelection implements OnInit, OnDestroy {
 
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private bookingState = inject(BookingStateService);
   private bookingService = inject(BookingService);
+  private spaceService = inject(SpaceService);
   private readonly destroy$ = new Subject<void>();
 
   paymentOptions: PaymentOption[] = [];
@@ -55,6 +58,50 @@ export class StepPaymentSelection implements OnInit, OnDestroy {
   private paymentWindow: Window | null = null;
 
   ngOnInit(): void {
+    const params = this.route.snapshot.queryParamMap;
+    const spaceIdParam = params.get('spaceId');
+    const date = params.get('date');
+    const startDateTime = params.get('startDateTime');
+    const spaceId = Number(spaceIdParam);
+
+    if (!spaceIdParam || !Number.isInteger(spaceId) || spaceId <= 0 ||
+      !date || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      !startDateTime || !startDateTime.startsWith(date + 'T')) {
+      this.router.navigate(['/field-schedule/date-selection']);
+      return;
+    }
+
+    this.bookingState.patch({ spaceId, startDateTime });
+    this.bookingService.getAvailability(spaceId, date).subscribe({
+      next: (slots) => {
+        const selectedSlot = slots.find(slot =>
+          slot.available && new Date(slot.startDatetime).getTime() === new Date(startDateTime).getTime()
+        );
+        if (!selectedSlot) {
+          this.router.navigate(['/field-schedule/time-selection'], { queryParams: { spaceId, date } });
+          return;
+        }
+
+        this.bookingState.patch({
+          spaceName: selectedSlot.spaceName,
+          spaceType: selectedSlot.spaceType,
+          slotPrice: Number(selectedSlot.price),
+        });
+        this.spaceService.getSpaceCards().subscribe({
+          next: (spaces) => {
+            const space = spaces.find(item => item.id === spaceId);
+            if (space) {
+              this.bookingState.patch({ spaceDeposit: space.depositValue ?? null });
+            }
+          }
+        });
+        this.subscribeToBookingState();
+      },
+      error: () => this.router.navigate(['/field-schedule/time-selection'], { queryParams: { spaceId, date } })
+    });
+  }
+
+  private subscribeToBookingState(): void {
     this.bookingState.draft$
       .pipe(takeUntil(this.destroy$))
       .subscribe((draft) => {

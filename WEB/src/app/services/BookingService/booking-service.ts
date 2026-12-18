@@ -186,8 +186,12 @@ export class BookingService {
     )
   }
 
-  availabilityNext30Days(){
-    return this.http.get<AvailabilitySummaryDTO>(`${this.bookingApiUrl}/availability-next-30-days`)
+  availabilityNext30Days(spaceId: number): Observable<AvailabilitySummaryDTO> {
+    return this.http.post<AvailabilitySummaryDTO>(
+      `${this.bookingApiUrl}/availability-next-30-days`,
+      { spaceId },
+      { withCredentials: true }
+    );
   }
 
 
@@ -234,6 +238,23 @@ export class BookingService {
       }
     );
   }
+
+  getTerms(): Observable<string> {
+    return this.http.get(
+      `${this.bookingApiUrl}/get-terms`,
+      {
+        responseType: 'text'
+      }
+    );
+  }
+
+  getVacationsStatus(){
+    return this.http.get<boolean>(`${this.bookingApiUrl}/is-on-vacation`);
+  }
+
+
+
+
 
 
 

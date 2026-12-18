@@ -90,7 +90,10 @@ export class BookingSuccess implements OnInit, AfterViewInit, OnDestroy {
 
   goToReservations() {
     this.bookingState.reset();
-    this.router.navigate(['/my-bookings']);
+    this.bookingService.getVacationsStatus().subscribe({
+      next: (isOnVacation) => this.router.navigate([isOnVacation ? '/holidays-mode' : '/my-bookings']),
+      error: () => this.router.navigate(['/my-bookings'])
+    });
   }
 
   goHome() {

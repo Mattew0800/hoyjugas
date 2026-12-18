@@ -39,7 +39,7 @@
           class="date-card"
           [class.active]="date === selectedDate"
           [class.disabled]="date.slots === null"
-          (click)="selectDate(date)">
+          (click)="date === selectedDate ? openModal() : selectDate(date)">
           <span class="date-month">{{ date.label }}</span>
           <span class="date-number">{{ date.day }}</span>
           <span class="date-status">
@@ -52,7 +52,8 @@
         <div
           class="date-card"
           [class.active]="selectedMoreDate === selectedDate"
-          (click)="selectDate(selectedMoreDate)">
+          [class.more-selected]="selectedMoreDate === selectedDate"
+          (click)="openModal()">
           <span class="date-month">{{ selectedMoreDate.label }}</span>
           <span class="date-number">{{ selectedMoreDate.day }}</span>
           <span class="date-status">{{ selectedMoreDate.slots }} libres</span>
@@ -75,6 +76,8 @@
       @if (isModalOpen) {
         <app-select-date-modal
           [isClosing]="isClosing"
+          [availableDates]="availableDateKeys"
+          [initialDate]="selectedDate ? selectedDate.year + '-' + (selectedDate.month + 1).toString().padStart(2, '0') + '-' + selectedDate.day.toString().padStart(2, '0') : null"
           (onClose)="closeModal()"
           (onConfirm)="handleDateConfirmed($event)">
         </app-select-date-modal>
