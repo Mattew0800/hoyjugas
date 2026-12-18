@@ -61,18 +61,35 @@ export class Home implements OnInit, OnDestroy {
   }
 
   goToBooking() {
-    this.router.navigate(['/booking']);
+    this.bService.getVacationsStatus().subscribe({
+      next: (isOnVacation) => {
+        this.router.navigate([isOnVacation ? '/holidays-mode' : '/booking']);
+      },
+      error: () => this.router.navigate(['/booking'])
+    });
   }
 
   goToMyBookings(tab: 'upcoming' | 'past'): void {
-    this.router.navigate(['/my-bookings'], {
-      state: { selectedTab: tab }
+    this.bService.getVacationsStatus().subscribe({
+      next: (isOnVacation) => this.router.navigate(
+        [isOnVacation ? '/holidays-mode' : '/my-bookings'],
+        { state: { selectedTab: tab } }
+      ),
+      error: () => this.router.navigate(['/my-bookings'], {
+        state: { selectedTab: tab }
+      })
     });
   }
 
   goToCancelBookings(): void {
-    this.router.navigate(['/my-bookings'], {
-      state: { selectedTab: 'upcoming', cancelMode: true }
+    this.bService.getVacationsStatus().subscribe({
+      next: (isOnVacation) => this.router.navigate(
+        [isOnVacation ? '/holidays-mode' : '/my-bookings'],
+        { state: { selectedTab: 'upcoming', cancelMode: true } }
+      ),
+      error: () => this.router.navigate(['/my-bookings'], {
+        state: { selectedTab: 'upcoming', cancelMode: true }
+      })
     });
   }
 

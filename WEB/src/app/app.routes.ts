@@ -34,6 +34,7 @@ import { InventoryScreen } from './screens/internal/Inventory/inventory-screen/i
 import { SalesScreen } from './screens/internal/Sales/sales-screen/sales-screen';
 import { ExpensesScreen } from './screens/internal/Expenses/expenses-screen/expenses-screen';
 import {TermsComponent} from './screens/terms/terms.component';
+import {HolidaysModeComponent} from './screens/holidays-mode/holidays-mode.component';
 
 export const routes: Routes = [
   {path:'', component:SplashComponent},
@@ -44,6 +45,7 @@ export const routes: Routes = [
   {path:'reset-password', component:ResetPasswordComponent, canActivate: [guestGuard]},
   {path:'home', component: Home, canActivate: [authGuard]},
   {path:'booking', component: Booking, canActivate: [authGuard]},
+  {path:'holidays-mode', component: HolidaysModeComponent, canActivate: [authGuard]},
   {path:'field-schedule/date-selection', component: FieldSchedule, canActivate: [authGuard]},
   {path:'field-schedule/time-selection', component: StepTimeSelection, canActivate: [authGuard]},
   {path:'field-schedule/payment-selection', component: StepPaymentSelection, canActivate: [authGuard]},

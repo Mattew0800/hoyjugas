@@ -248,6 +248,10 @@ export class BookingService {
     );
   }
 
+  getVacationsStatus(){
+    return this.http.get<boolean>(`${this.bookingApiUrl}/is-on-vacation`);
+  }
+
 
 
 

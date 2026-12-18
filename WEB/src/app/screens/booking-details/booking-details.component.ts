@@ -4,6 +4,7 @@ import {Router} from '@angular/router';
 import {BookingListDTO} from '../../models/booking.model';
 import {Header} from '../header/header';
 import {BottomNavbar} from '../bottom-navbar/bottom-navbar';
+import {BookingService} from '../../services/BookingService/booking-service';
 
 @Component({
   selector: 'app-booking-details',
@@ -17,11 +18,14 @@ export class BookingDetailsComponent {
   startLabel = '';
   endLabel = '';
 
-  constructor(private router: Router) {
+  constructor(private router: Router, private bookingService: BookingService) {
     this.booking = (history.state?.booking as BookingListDTO | undefined) ?? null;
 
     if (!this.booking) {
-      this.router.navigate(['/my-bookings']);
+      this.bookingService.getVacationsStatus().subscribe({
+        next: (isOnVacation) => this.router.navigate([isOnVacation ? '/holidays-mode' : '/my-bookings']),
+        error: () => this.router.navigate(['/my-bookings'])
+      });
       return;
     }
 
