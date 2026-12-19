@@ -34,17 +34,17 @@ export class AuthService {
     );
   }
 
-  logUser(user: LoginRequestDTO) {
+  logUser(user: LoginRequestDTO): Observable<LoginResponseDTO> {
     return this.http.post<LoginResponseDTO>(`${this.API_URL}/login`, user, { withCredentials: true }).pipe(
-      tap(loggedUser => {
-        this.setCurrentUser(loggedUser);
+      tap(() => {
+        this.checkBackendSession().subscribe();
       })
     );
   }
 
 
 
-  private setCurrentUser(user: User): void {
+  setCurrentUser(user: User): void {
     this.currentUserSubject.next(user);
   }
 
@@ -58,6 +58,22 @@ export class AuthService {
 
   registerUser(user: RegisterRequestDTO){
     return this.http.post<RegisterRequestDTO>(`${this.API_URL}/register`,user);
+  }
+
+  forgotPassword(email: string): Observable<string> {
+    return this.http.post(
+      `${this.API_URL}/forgot-password`,
+      { email },
+      { responseType: 'text' }
+    );
+  }
+
+  resetPassword(token: string, newPassword: string): Observable<string> {
+    return this.http.post(
+      `${this.API_URL}/reset-password`,
+      { token, newPassword },
+      { responseType: 'text' }
+    );
   }
 
   registerAdmin(admin: RegisterRequestDTO) {
@@ -82,5 +98,7 @@ export class AuthService {
       })
     );
   }
+
+
 
 }

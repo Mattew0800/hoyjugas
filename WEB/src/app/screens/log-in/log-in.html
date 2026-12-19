@@ -23,6 +23,7 @@
               type="text"
               placeholder="ejemplo@gmail.com"
               formControlName="email"
+              autocomplete="username"
             />
 
           </div>
@@ -38,14 +39,8 @@
       <p class="terms">
         Al continuar, aceptas los
 
-        <a href="/terminos">
-          términos de servicio
-        </a>
-
-        y la
-
-        <a href="/privacidad">
-          política de privacidad
+        <a href="#">
+          términos y condiciones.
         </a>
 
       </p>
@@ -87,6 +82,15 @@
 
       <form action="" [formGroup]="form" (submit)="login()">
         <div class="form-section">
+
+          <input
+            type="text"
+            formControlName="email"
+            autocomplete="username"
+            [value]="form.get('email')?.value"
+            hidden
+          />
+
           <div class="password-input-wrapper">
             <label for="">Ingresa tu contraseña</label>
 
@@ -95,6 +99,7 @@
                 [type]="showPassword ? 'text' : 'password'"
                 placeholder="Aj#9fo1U@23"
                 formControlName="password"
+                autocomplete="current-password"
               />
               <fa-icon
                 [icon]="showPassword ? faEye : faEyeSlash"
@@ -102,6 +107,14 @@
                 (click)="togglePasswordVisibility()"
               ></fa-icon>
             </div>
+
+            <a
+              routerLink="/forgot-password"
+              [state]="{ email: form.get('email')?.value }"
+              class="forgot-password"
+            >
+              ¿Olvidaste tu contraseña?
+            </a>
 
           </div>
 
@@ -120,14 +133,8 @@
       <p class="terms">
         Al continuar, aceptas los
 
-        <a href="/terminos">
-          términos de servicio
-        </a>
-
-        y la
-
-        <a href="/privacidad">
-          política de privacidad
+        <a href="#">
+          términos y condiciones.
         </a>
 
       </p>

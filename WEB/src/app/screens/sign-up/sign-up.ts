@@ -177,4 +177,28 @@ export class SignUp implements OnInit, OnDestroy, AfterViewInit{
     this.router.navigate(['/sign-in']);
   }
 
+  trimName(): void {
+  const control = this.form.get('name');
+
+  if (control) {
+    control.setValue(control.value?.trim());
+  }
+}
+
+  isFieldValid(fieldName: string): boolean {
+    const control = this.form.get(fieldName);
+    if (!control || !control.valid || !(control.dirty || control.touched)) {
+      return false;
+    }
+    if (fieldName === 'confirmPassword') {
+      return Boolean(this.form.get('password')?.valid);
+    }
+    return true;
+  }
+
+  isFieldInvalid(fieldName: string): boolean {
+    const control = this.form.get(fieldName);
+    return Boolean(control && control.invalid && control.touched);
+  }
+
 }
