@@ -1,23 +1,26 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { AccountBalanceScreen } from './account-balance-screen';
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 
-describe('AccountBalanceScreen', () => {
-  let component: AccountBalanceScreen;
-  let fixture: ComponentFixture<AccountBalanceScreen>;
+import {AccountBalanceService} from '../../../../services/AccountBalanceService/account-balance-service';
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [AccountBalanceScreen]
-    })
-    .compileComponents();
+describe('AccountBalanceService', () => {
+  let service: AccountBalanceService;
 
-    fixture = TestBed.createComponent(AccountBalanceScreen);
-    component = fixture.componentInstance;
-    fixture.detectChanges();
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        AccountBalanceService,
+        provideHttpClient(),
+        provideHttpClientTesting()
+      ]
+    });
+
+    service = TestBed.inject(AccountBalanceService);
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('should be created', () => {
+    expect(service).toBeTruthy();
   });
 });

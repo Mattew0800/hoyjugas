@@ -11,7 +11,7 @@ import { ProductService } from '../../../../services/ProductService/product-serv
 import { UserService } from '../../../../services/UserService/user-service';
 import { SaleService } from '../../../../services/SaleService/sale-service';
 import { ErrorHandlerService } from '../../../../services/ErrorHandlerService/error-handler.service';
-import {SalesHistory} from '../../components/sales-history/sales-history';
+import { SalesHistory } from '../../components/sales-history/sales-history';
 import { InternalHeader } from '../../components/internal-header/internal-header';
 import { InternalSideBar } from '../../components/internal-side-bar/internal-side-bar';
 import { TicketService } from '../../../../services/TicketService/ticket-service';
@@ -83,7 +83,6 @@ export class SalesScreen implements OnInit {
     this.loadProducts();
     this.loadClients();
   }
-
 
   loadProducts(preserveError = false): void {
     if (this.submitting) {
@@ -339,7 +338,7 @@ export class SalesScreen implements OnInit {
   }
 
   confirmSale(): void {
-    if (this.submitting) {
+    if (this.submitting || this.searchingBarcode) {
       return;
     }
 

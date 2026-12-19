@@ -45,7 +45,9 @@
           >
         </div>
 
-        @if (loadingProducts) {
+        @if (searchingBarcode) {
+          <div class="empty-state">Buscando producto por código de barras...</div>
+        } @else if (loadingProducts) {
           <div class="empty-state">Buscando productos...</div>
         } @else if (products.length === 0) {
           <div class="empty-state">
@@ -223,13 +225,20 @@
         <button
           type="button"
           class="confirm-sale-button"
-          [disabled]="cart.length === 0 || submitting"
+          [disabled]="cart.length === 0 || submitting || searchingBarcode"
           (click)="confirmSale()"
         >
-          {{ submitting ? 'Procesando venta...' : 'Confirmar venta' }}
+          {{
+            searchingBarcode
+              ? 'Buscando producto...'
+              : submitting
+                ? 'Procesando venta...'
+                : 'Confirmar venta'
+          }}
         </button>
       </aside>
     </div>
+
     <app-sales-history />
   </main>
 </div>

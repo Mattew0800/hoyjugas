@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ViewChild} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {CurrencyPipe} from '@angular/common';
 
@@ -34,6 +34,9 @@ import {InternalSideBar} from '../../components/internal-side-bar/internal-side-
   styleUrl: './products-screen.scss'
 })
 export class ProductsScreen implements OnInit {
+
+  @ViewChild(GoodsReceiptHistory)
+  private goodsReceiptHistory?: GoodsReceiptHistory;
 
   products: ProductDetailModel[] = [];
 
@@ -201,6 +204,7 @@ export class ProductsScreen implements OnInit {
 
     if (reload) {
       this.loadProducts();
+      this.goodsReceiptHistory?.loadReceipts();
     }
   }
 

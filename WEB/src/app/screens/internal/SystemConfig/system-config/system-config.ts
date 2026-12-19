@@ -1,3 +1,4 @@
+
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
@@ -71,7 +72,7 @@ export class SystemConfigScreen implements OnInit {
   confirmingScheduleId: number | null = null;
   processingScheduleDelete = false;
 
-  isCreatingConfig= false;
+  isCreatingConfig = false;
 
   readonly dayTypes = [
     { value: 'LUNES', label: 'Lunes' },
@@ -114,7 +115,10 @@ export class SystemConfigScreen implements OnInit {
 
         if (
           error.status === 500 &&
-          error.error?.message === 'Configuración no encontrada'
+          (
+            error.error === 'Configuración no encontrada' ||
+            error.error?.message === 'Configuración no encontrada'
+          )
         ) {
           this.isCreatingConfig = true;
           this.configLoaded = true;
@@ -125,6 +129,7 @@ export class SystemConfigScreen implements OnInit {
       }
     });
   }
+
   loadComplexSchedules(): void {
     this.schedulesLoading = true;
     this.schedulesErrorMessage = '';

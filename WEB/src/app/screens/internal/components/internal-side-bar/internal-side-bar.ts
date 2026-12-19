@@ -1,8 +1,9 @@
+
 import { Component, OnInit } from '@angular/core';
 import { NgFor } from '@angular/common';
 import { Router } from '@angular/router';
-import {RoleService} from '../../../../services/RoleService/role-service';
-import {AuthService} from '../../../../services/AuthService/auth-service';
+import { RoleService } from '../../../../services/RoleService/role-service';
+import { AuthService } from '../../../../services/AuthService/auth-service';
 
 @Component({
   selector: 'app-internal-side-bar',
@@ -11,34 +12,30 @@ import {AuthService} from '../../../../services/AuthService/auth-service';
   templateUrl: './internal-side-bar.html',
   styleUrl: './internal-side-bar.scss'
 })
-export class InternalSideBar implements OnInit{
+export class InternalSideBar implements OnInit {
 
   constructor(
     private router: Router,
     public roleService: RoleService,
-    private authService:AuthService
+    private authService: AuthService
   ) {}
 
   showManagementMenu = false;
-
   showAdministrationMenu = false;
 
   menuItems = [
-
     {
       label: 'Turnos de hoy',
       icon: '/assets/emojis/dashboard.svg',
       route: '/internal/dashboard',
       active: true
     },
-
     {
       label: 'Ventas',
       icon: '/assets/emojis/report.svg',
       route: '/internal/sales',
       active: false
     },
-
     {
       label: 'Gestión',
       icon: '/field-icon.svg',
@@ -48,24 +45,20 @@ export class InternalSideBar implements OnInit{
       hasSubmenu: true,
       submenuType: 'management'
     },
-
     {
       label: 'Administración',
       icon: '/assets/emojis/settings.svg',
       route: '',
       active: false,
-      adminOnly: true,
       hasSubmenu: true,
       submenuType: 'administration'
     },
-
     {
       label: 'Clientes',
       icon: '/assets/emojis/persona.svg',
       route: '/internal/customers',
       active: false
     },
-
     {
       label: 'Reportes',
       icon: '/assets/emojis/report.svg',
@@ -73,7 +66,6 @@ export class InternalSideBar implements OnInit{
       active: false,
       adminOnly: true
     },
-
     {
       label: 'Ajustes',
       icon: '/assets/emojis/settings.svg',
@@ -81,7 +73,6 @@ export class InternalSideBar implements OnInit{
       active: false,
       adminOnly: true
     }
-
   ];
 
   administrationItems = [
@@ -119,19 +110,26 @@ export class InternalSideBar implements OnInit{
     }
   ];
 
-
   ngOnInit(): void {
-
     if (!this.roleService.isAdmin()) {
       this.menuItems = this.menuItems.filter(
         item => !item.adminOnly
       );
-    }
 
+      const employeeRoutes = [
+        '/internal/inventory',
+        '/internal/expenses',
+        '/internal/account-balance',
+        '/internal/pending-refunds'
+      ];
+
+      this.administrationItems = this.administrationItems.filter(
+        item => employeeRoutes.includes(item.route)
+      );
+    }
   }
 
   navigate(item: any): void {
-
     if (item.submenuType === 'management') {
       this.showManagementMenu = !this.showManagementMenu;
       this.showAdministrationMenu = false;
@@ -166,13 +164,10 @@ export class InternalSideBar implements OnInit{
   }
 
   logout(): void {
-
     this.authService.logout().subscribe({
       next: () => {
         this.router.navigate(['/sign-in']);
       }
     });
-
   }
-
 }
