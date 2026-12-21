@@ -39,6 +39,7 @@ public class BookingController {
     private final UserService userService;
     private final WhatsAppService whatsAppService;
     private final SpaceService spaceService;
+    private final RateLimitService rateLimitService;
 
     @PostMapping("/create")
     @PreAuthorize("hasRole('EMPLOYEE')")
@@ -49,6 +50,7 @@ public class BookingController {
     @PostMapping("/public/create")
     @PreAuthorize("hasRole('USER')")
     public ResponseEntity<BookingWebCreatedResponseDTO> createBookingByClient(@Valid @RequestBody ClientBookingRequestDTO dto, @AuthenticationPrincipal UserDetailsImpl client) {
+        rateLimitService.consume("booking-create:" + client.getId(), RateLimitService.BOOKING_USER);
         User user = userService.getClientById(client.getId());
         BookingWebCreatedResponseDTO result = bookingService.createBookingAndPayment(dto, user);
         return ResponseEntity.status(HttpStatus.CREATED).body(new BookingWebCreatedResponseDTO(result.getBooking(), result.getMpUrl()));

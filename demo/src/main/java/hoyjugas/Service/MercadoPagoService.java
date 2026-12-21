@@ -20,6 +20,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
 import java.util.List;
 
 @Slf4j
@@ -57,12 +58,16 @@ public class MercadoPagoService {
                     .failure(failureUrl + "?bookingId=" + booking.getId())
                     .pending(pendingUrl + "?bookingId=" + booking.getId())
                     .build();
+            OffsetDateTime now = OffsetDateTime.now();
             PreferenceRequest preferenceRequest = PreferenceRequest.builder()
                     .items(List.of(item))
                     .backUrls(backUrls)
                     .autoReturn("approved")
                     .externalReference(String.valueOf(booking.getId()))
                     .notificationUrl(webhookUrl)
+                    .expires(true)
+                    .expirationDateFrom(now)
+                    .expirationDateTo(now.plusMinutes(BaseBookingService.PAYMENT_HOLD_MINUTES))
                     .build();
             Preference preference = client.create(preferenceRequest);
             MpPaymentAudit audit = new MpPaymentAudit();

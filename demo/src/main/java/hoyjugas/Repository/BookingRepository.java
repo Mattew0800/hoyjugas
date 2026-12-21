@@ -196,6 +196,24 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             @Param("cancelled") BookingStatus cancelled,
             @Param("now") LocalDateTime now);
 
+    // Reservas web retenidas esperando pago (las mismas que cancela el scheduler al vencer).
+    // Los turnos fijos y los de empleado no cuentan.
+    @Query("""
+        SELECT COUNT(b) FROM Booking b
+        WHERE b.client.id = :clientId
+        AND b.bookingStatus = :confirmed
+        AND b.paymentStatus = :unpaid
+        AND b.createdBy IS NULL
+        AND b.recurringBooking IS NULL
+        AND b.accountBalance = false
+        AND b.startDatetime > :now
+        """)
+    long countPendingWebBookings(
+            @Param("clientId") Long clientId,
+            @Param("confirmed") BookingStatus confirmed,
+            @Param("unpaid") PaymentStatus unpaid,
+            @Param("now") LocalDateTime now);
+
     @Query("""
         SELECT COUNT(b) > 0 FROM Booking b
         WHERE b.space.id = :spaceId

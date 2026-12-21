@@ -46,15 +46,19 @@ public class MercadoPagoWebhookController {
         }
         try {
             JsonNode payload = objectMapper.readTree(rawPayload);
-            Long paymentId = dataId != null
-                    ? Long.parseLong(dataId)
-                    : payload.path("data").path("id").asLong(0);
             String type = payload.path("type").asText("");
+            Long paymentId = 0L;
+            if ("payment".equals(type)) {
+                paymentId = dataId != null
+                        ? Long.parseLong(dataId)
+                        : payload.path("data").path("id").asLong(0);
+            }
             log.info("Procesando webhook - Type: {}, PaymentId: {}", type, paymentId);
-            if (paymentId > 0 && "payment".equals(type)) {
+            if (paymentId > 0) {
                 mpPaymentConfirmationService.confirmMpPaymentFromPaymentId(paymentId, rawPayload);
             } else {
-                log.info("Webhook ignorado (no es tipo 'payment' o no tiene paymentId válido). Type: {}", type);
+                // merchant_order y cualquier otro tipo: se ignora sin guardar nada en la base
+                log.info("Webhook ignorado (tipo sin acción o sin paymentId válido). Type: {}", type);
             }
             return ResponseEntity.ok().build();
         } catch (Exception e) {
