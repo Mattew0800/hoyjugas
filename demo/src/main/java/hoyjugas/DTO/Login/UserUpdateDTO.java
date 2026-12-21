@@ -42,7 +42,7 @@ public class UserUpdateDTO {
         if (this.email != null && !this.email.isBlank())
             user.setEmail(this.email.trim());
         if (this.phone != null && !this.phone.isBlank())
-            user.setPhone(this.phone.trim());
+            user.setPhone("+549" + this.phone.trim());
         if (this.dni != null && !this.dni.isBlank())
             user.setDni(this.dni);
         if (this.role != null && allowRoleChange)

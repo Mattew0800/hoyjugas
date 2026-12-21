@@ -5,6 +5,7 @@ import hoyjugas.DTO.Login.UserResponseDTO;
 import hoyjugas.DTO.Login.UserUpdateDTO;
 import hoyjugas.DTO.User.AdminUpdateUserRequestDTO;
 import hoyjugas.DTO.User.ClientIdRequestDTO;
+import hoyjugas.DTO.User.CompleteProfileRequestDTO;
 import hoyjugas.DTO.User.UserDetailDTO;
 import hoyjugas.Service.AuthService;
 import hoyjugas.Service.UserService;
@@ -35,6 +36,12 @@ public class UserController {
             .map(user -> UserResponseDTO.fromEntity(user, true))
             .map(ResponseEntity::ok)
             .orElse(ResponseEntity.noContent().build());
+    }
+
+    @PostMapping("/complete-profile")
+    @PreAuthorize("hasRole('USER')")
+    public ResponseEntity<UserResponseDTO> completeProfile(@AuthenticationPrincipal UserDetailsImpl me, @Valid @RequestBody CompleteProfileRequestDTO dto) {
+        return ResponseEntity.ok(userService.completeProfile(me.getId(), dto));
     }
 
     @PutMapping("/me/update")

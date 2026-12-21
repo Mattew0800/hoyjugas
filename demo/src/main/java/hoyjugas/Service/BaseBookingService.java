@@ -45,6 +45,13 @@ public abstract class BaseBookingService{
         return client;
     }
 
+    protected void requireCompleteProfile(User client) {
+        if (!client.isProfileComplete()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Completá tu DNI y teléfono para poder reservar");
+        }
+    }
+
     protected Space getActiveSpaceOrThrow(Long spaceId) {
         return spaceRepository.findByIdAndIsActiveTrue(spaceId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Espacio no encontrado"));

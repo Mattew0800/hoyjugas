@@ -6,6 +6,7 @@ import hoyjugas.DTO.Login.UserResponseDTO;
 import hoyjugas.DTO.User.*;
 import hoyjugas.Service.AuthService;
 import hoyjugas.Service.PasswordResetService;
+import hoyjugas.Service.SocialAuthService;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -26,6 +27,7 @@ public class AuthController {
 
     private final AuthService authService;
     private final PasswordResetService passwordResetService;
+    private final SocialAuthService socialAuthService;
 
     @PostMapping("/register")
     public ResponseEntity<LoginResponseDTO> register(@Valid @RequestBody RegisterRequestDTO request,HttpServletResponse response) {
@@ -33,6 +35,34 @@ public class AuthController {
         authService.setAuthCookie(response, result.getToken());
         result.setToken(null);
         return ResponseEntity.status(HttpStatus.CREATED).body(result);
+    }
+
+    @PostMapping("/google")
+    public ResponseEntity<LoginResponseDTO> googleLogin(@Valid @RequestBody GoogleLoginRequestDTO request, HttpServletResponse response) {
+        LoginResponseDTO result = socialAuthService.loginWithGoogle(request.getIdToken());
+        authService.setAuthCookie(response, result.getToken());
+        result.setToken(null);
+        return ResponseEntity.ok(result);
+    }
+
+    @PostMapping("/facebook")
+    public ResponseEntity<?> facebookLogin(@Valid @RequestBody FacebookLoginRequestDTO request, HttpServletResponse response) {
+        SocialLoginResult result = socialAuthService.loginWithFacebook(request.getAccessToken());
+        if (result.login() == null) {
+            return ResponseEntity.accepted().body(Map.of("needsEmail", true, "signupToken", result.signupToken()));
+        }
+        LoginResponseDTO login = result.login();
+        authService.setAuthCookie(response, login.getToken());
+        login.setToken(null);
+        return ResponseEntity.ok(login);
+    }
+
+    @PostMapping("/facebook/complete")
+    public ResponseEntity<LoginResponseDTO> facebookComplete(@Valid @RequestBody FacebookCompleteRequestDTO request, HttpServletResponse response) {
+        LoginResponseDTO result = socialAuthService.completeFacebookSignup(request.getSignupToken(), request.getEmail());
+        authService.setAuthCookie(response, result.getToken());
+        result.setToken(null);
+        return ResponseEntity.ok(result);
     }
 
     @PostMapping("/register-employee")
@@ -63,7 +93,7 @@ public class AuthController {
     @PostMapping("/forgot-password")
     public ResponseEntity<?> forgotPassword(@RequestBody @Valid EmailRequestDTO request) {
         passwordResetService.sendResetLink(request.getEmail());
-        return ResponseEntity.ok("Si el email existe, se envió un link de recuperación.");
+        return ResponseEntity.ok("Si el email existe, se envió un link de recuperación. Revisá también la carpeta de spam.");
     }
 
     @PostMapping("/reset-password")

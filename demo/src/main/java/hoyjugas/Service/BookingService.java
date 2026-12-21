@@ -111,6 +111,7 @@ public class BookingService extends BaseBookingService {
 
     @Transactional
     public BookingResponseDTO createBookingByClient(ClientBookingRequestDTO dto, User client) {
+        requireCompleteProfile(client);
         Space space = getActiveSpaceOrThrow(dto.getSpaceId());
         int slots = dto.getSlots() != null ? dto.getSlots() : 1;
         LocalDateTime endDatetime = dto.getStartDatetime()

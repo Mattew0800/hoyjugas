@@ -3,6 +3,8 @@ package hoyjugas.Service;
 import hoyjugas.DTO.Login.UserResponseDTO;
 import hoyjugas.DTO.User.*;
 import hoyjugas.Enum.Role;
+import hoyjugas.Model.UserIdentity;
+import hoyjugas.Repository.UserIdentityRepository;
 import hoyjugas.Model.User;
 import hoyjugas.Repository.UserRepository;
 import io.jsonwebtoken.Jwts;
@@ -26,14 +28,16 @@ import java.util.stream.Collectors;
 public class AuthService {
 
     private final UserRepository userRepository;
+    private final UserIdentityRepository userIdentityRepository;
     private final BCryptPasswordEncoder passwordEncoder;
     private final Key key;
     private final long jwtExpirationMs;
     @Value("${app.cookie.secure:false}")
     private boolean cookieSecure;
 
-    public AuthService(UserRepository userRepository, Key key, BCryptPasswordEncoder passwordEncoder, @Value("${jwt.expiration}") long jwtExpirationMs) {
+    public AuthService(UserRepository userRepository, UserIdentityRepository userIdentityRepository, Key key, BCryptPasswordEncoder passwordEncoder, @Value("${jwt.expiration}") long jwtExpirationMs) {
         this.userRepository = userRepository;
+        this.userIdentityRepository = userIdentityRepository;
         this.passwordEncoder = passwordEncoder;
         this.key = key;
         this.jwtExpirationMs = jwtExpirationMs;
@@ -47,19 +51,39 @@ public class AuthService {
         if (!user.isEnabled()){
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tu cuenta ha sido dada de baja, si piensas que es un error, comunicate con el complejo");
         }
+        if (!user.hasPassword()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, noPasswordMessage(user));
+        }
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
                     "Correo o contraseña incorrectos");
         }
         String token = generateToken(user);
-        return new LoginResponseDTO(token, user.getEmail(), user.getName(),user.getRole().name());
+        return new LoginResponseDTO(token, user.getEmail(), user.getName(),user.getRole().name(), user.isProfileComplete());
+    }
+
+    private String providersOf(User user) {
+        return userIdentityRepository.findByUserId(user.getId()).stream()
+                .map(UserIdentity::getProvider)
+                .map(p -> p.getDisplayName())
+                .distinct()
+                .collect(Collectors.joining(" o "));
+    }
+
+    private String noPasswordMessage(User user) {
+        String providers = providersOf(user);
+        if (providers.isEmpty()) {
+            return "Correo o contraseña incorrectos";
+        }
+        return "Esta cuenta no tiene contraseña. Ingresá con " + providers
+                + " o usá \"Olvidé mi contraseña\" para crear una.";
     }
 
     @Transactional
     public LoginResponseDTO registerUser(RegisterRequestDTO request) {
         User user = createUser(request, Role.USER, false, null);
         String token = generateToken(user);
-        return new LoginResponseDTO(token, user.getEmail(), user.getName(),user.getRole().name());
+        return new LoginResponseDTO(token, user.getEmail(), user.getName(),user.getRole().name(), user.isProfileComplete());
     }
 
     @Transactional
@@ -168,8 +192,16 @@ public class AuthService {
     }
 
     private User createUser(RegisterRequestDTO request, Role role, boolean hasPin, String rawPin) {
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ese mail ya pertenece a una cuenta");
+        Optional<User> existingByEmail = userRepository.findByEmail(request.getEmail());
+        if (existingByEmail.isPresent()) {
+            String message = "Ese mail ya pertenece a una cuenta";
+            if (!existingByEmail.get().hasPassword()) {
+                String providers = providersOf(existingByEmail.get());
+                if (!providers.isEmpty()) {
+                    message = "Ese mail ya está registrado con " + providers + ", ingresá con ese método";
+                }
+            }
+            throw new ResponseStatusException(HttpStatus.CONFLICT, message);
         }
         String formattedPhone="+549" + request.getPhone();
         if (userRepository.existsByPhone(formattedPhone)) {

@@ -3,6 +3,7 @@ package hoyjugas.Service;
 import hoyjugas.DTO.Login.UserResponseDTO;
 import hoyjugas.DTO.Login.UserUpdateDTO;
 import hoyjugas.DTO.User.AdminUpdateUserRequestDTO;
+import hoyjugas.DTO.User.CompleteProfileRequestDTO;
 import hoyjugas.DTO.User.EmployeeCreatedDTO;
 import hoyjugas.DTO.User.UserDetailDTO;
 import hoyjugas.Enum.Role;
@@ -53,12 +54,39 @@ public class UserService {
     }
 
     @Transactional
+    public UserResponseDTO completeProfile(Long userId, CompleteProfileRequestDTO dto) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
+        if (user.isProfileComplete()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Tu perfil ya está completo, podés modificar tus datos desde tu cuenta");
+        }
+        String formattedPhone = "+549" + dto.getPhone();
+        if (userRepository.existsByPhoneAndIdNot(formattedPhone, userId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ese teléfono ya pertenece a una cuenta");
+        }
+        if (userRepository.existsByDniAndIdNot(dto.getDni(), userId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ese DNI ya pertenece a una cuenta");
+        }
+        user.setPhone(formattedPhone);
+        user.setDni(dto.getDni());
+        return UserResponseDTO.fromEntity(userRepository.save(user), true);
+    }
+
+    @Transactional
     public User updateUser(Long id, UserUpdateDTO dto, boolean allowRoleChange) {
         User existing = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
         if (dto.getEmail() != null &&
                 userRepository.existsByEmailIgnoreCaseAndIdNot(dto.getEmail().trim().toLowerCase(), id)) {
-            throw new IllegalArgumentException("El email ya está en uso");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El email ya está en uso");
+        }
+        if (notBlank(dto.getPhone())
+                && userRepository.existsByPhoneAndIdNot("+549" + dto.getPhone().trim(), id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ese teléfono ya pertenece a una cuenta");
+        }
+        if (notBlank(dto.getDni()) && userRepository.existsByDniAndIdNot(dto.getDni(), id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ese DNI ya pertenece a una cuenta");
         }
         validateAndProcessPasswordChange(existing, dto);
         dto.applyToEntity(existing, allowRoleChange);

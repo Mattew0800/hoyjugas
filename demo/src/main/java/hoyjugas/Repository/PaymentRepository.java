@@ -7,8 +7,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import java.math.BigDecimal;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
     List<Payment> findByBookingId(@Param("bookingId") Long bookingId);
@@ -17,7 +20,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     FROM Payment p
     WHERE p.booking.id = :bookingId
     AND p.status = 'PAGADO'
-    AND p.type <> 'DEVOLUCION'
+    AND p.type NOT IN ('DEVOLUCION', 'DEVOLUCION_PENDIENTE')
 """)
     BigDecimal findTotalCobradoByBookingId(@Param("bookingId") Long bookingId);
 
@@ -43,14 +46,22 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     SELECT COALESCE(SUM(p.amount), 0)
     FROM Payment p
     WHERE p.booking.id = :bookingId
-    AND p.type <> :excludeType
+    AND p.type NOT IN :excludedTypes
     AND p.status = :status
 """)
-    BigDecimal findTotalByBookingIdExcludingType(
+    BigDecimal findTotalByBookingIdExcludingTypes(
             @Param("bookingId") Long bookingId,
-            @Param("excludeType") PaymentType excludeType,
+            @Param("excludedTypes") Collection<PaymentType> excludedTypes,
             @Param("status") PaymentStatus status
     );
+
+    default BigDecimal findTotalByBookingIdExcludingType(
+            Long bookingId, PaymentType excludeType, PaymentStatus status) {
+        Set<PaymentType> excluded = new HashSet<>();
+        excluded.add(PaymentType.DEVOLUCION_PENDIENTE);
+        excluded.add(excludeType);
+        return findTotalByBookingIdExcludingTypes(bookingId, excluded, status);
+    }
 
     Optional<Payment> findFirstByBookingIdAndTypeOrderByCreatedAtDesc(
             Long bookingId,

@@ -70,7 +70,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
         FROM Booking b
         LEFT JOIN Payment p ON p.booking.id = b.id
         AND p.status = 'PAGADO'
-        AND p.type <> 'DEVOLUCION'
+        AND p.type NOT IN ('DEVOLUCION', 'DEVOLUCION_PENDIENTE')
         WHERE b.id = :bookingId
         """)
     BigDecimal findRemainingAmount(@Param("bookingId") Long bookingId);
@@ -80,7 +80,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             (SELECT SUM(p.amount) FROM Payment p 
              WHERE p.booking.id = b.id 
              AND p.status = :pagado
-             AND p.type <> :devolucion), 0)), 0)
+             AND p.type <> :devolucion
+             AND p.type <> 'DEVOLUCION_PENDIENTE'), 0)), 0)
         FROM Booking b
         WHERE b.client.id = :clientId
         AND b.paymentStatus = :noPagado
