@@ -24,6 +24,12 @@ public class Booking {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // Control de concurrencia optimista: evita que el scheduler y el webhook de MP se pisen la reserva.
+    // El default 0 hace que MySQL complete las filas viejas al crear la columna.
+    @Version
+    @Column(nullable = false, columnDefinition = "BIGINT NOT NULL DEFAULT 0")
+    private Long version;
+
     @Column(unique = true, updatable = false, length = 20)
     private String bookingNumber;
 

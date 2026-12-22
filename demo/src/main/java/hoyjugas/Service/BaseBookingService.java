@@ -13,6 +13,15 @@ import java.util.List;
 @RequiredArgsConstructor
 public abstract class BaseBookingService{
 
+    // Tiempo que se retiene el horario de una reserva web sin pagar. El link de MP vence a los HOLD minutos;
+    // el scheduler cancela con GRACE minutos extra para no pisar un pago que se estaba procesando.
+    public static final int PAYMENT_HOLD_MINUTES = 20;
+    public static final int PAYMENT_GRACE_MINUTES = 2;
+    // Maximo de reservas web sin pagar al mismo tiempo por cliente (evita acaparar horarios)
+    public static final int MAX_PENDING_WEB_BOOKINGS = 3;
+    public static final String CANCEL_REASON_PAYMENT_TIMEOUT = "Pago no realizado en término";
+    public static final String CANCEL_REASON_PAYMENT_ERROR = "Error al iniciar el pago";
+
     protected final BookingNotificationRepository bookingNotificationRepository;
     protected final SystemConfigRepository systemConfigRepository;
     protected final UserRepository userRepository;
@@ -42,11 +51,28 @@ public abstract class BaseBookingService{
         if (!client.getRole().equals(Role.USER)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El usuario no es un cliente");
         }
+        if (!client.isEnabled()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El cliente está dado de baja");
+        }
         return client;
+    }
+
+    protected void requireCompleteProfile(User client) {
+        if (!client.isProfileComplete()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Completá tu DNI y teléfono para poder reservar");
+        }
     }
 
     protected Space getActiveSpaceOrThrow(Long spaceId) {
         return spaceRepository.findByIdAndIsActiveTrue(spaceId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Espacio no encontrado"));
+    }
+
+    // Toma el lock de la fila del espacio: serializa las altas de turnos del mismo espacio.
+    // Solo se puede llamar dentro de una transaccion (idealmente READ_COMMITTED).
+    protected Space lockActiveSpaceOrThrow(Long spaceId) {
+        return spaceRepository.findActiveByIdForUpdate(spaceId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Espacio no encontrado"));
     }
 

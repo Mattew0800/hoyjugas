@@ -12,6 +12,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
@@ -52,10 +53,10 @@ public class RecurringBookingService extends BaseBookingService{
         this.whatsAppService = whatsAppService;
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public RecurringBookingResponseDTO createRecurringBooking(RecurringBookingRequestDTO dto, User employee) {
         User client = getClientOrThrow(dto.getClientId());
-        Space space = getActiveSpaceOrThrow(dto.getSpaceId());
+        Space space = lockActiveSpaceOrThrow(dto.getSpaceId());
         SystemConfig config = getSystemConfig();
         boolean onAccount = dto.getAccountBalance() != null
                 ? dto.getAccountBalance()

@@ -20,6 +20,7 @@ public class UserUpdateDTO {
     private String email;
 
     @Size(min = 6, max = 100, message = "La contraseña debe tener entre 6 y 100 caracteres")
+    @Pattern(regexp = "^(?=.*\\p{Ll})(?=.*\\p{Lu})(?=.*\\d).+$", message = "La contraseña debe tener al menos una mayúscula, una minúscula y un número")
     private String password;
 
     @Pattern(regexp = "^\\d{7,10}$", message = "El DNI debe tener entre 7 y 10 dígitos numéricos")
@@ -32,6 +33,7 @@ public class UserUpdateDTO {
 
     private String newNewPassword;
 
+    @Pattern(regexp = "^(?=.*\\p{Ll})(?=.*\\p{Lu})(?=.*\\d).+$", message = "La contraseña debe tener al menos una mayúscula, una minúscula y un número")
     private String newPassword;
 
     private Role role;
@@ -42,7 +44,7 @@ public class UserUpdateDTO {
         if (this.email != null && !this.email.isBlank())
             user.setEmail(this.email.trim());
         if (this.phone != null && !this.phone.isBlank())
-            user.setPhone(this.phone.trim());
+            user.setPhone("+549" + this.phone.trim());
         if (this.dni != null && !this.dni.isBlank())
             user.setDni(this.dni);
         if (this.role != null && allowRoleChange)

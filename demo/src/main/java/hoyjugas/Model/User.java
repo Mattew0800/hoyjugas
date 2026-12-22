@@ -16,7 +16,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
-@Table(name="user")
+@Table(name="user", uniqueConstraints = @UniqueConstraint(name = "uk_user_email", columnNames = "email"))
 public class User {
 
     @Id
@@ -26,7 +26,7 @@ public class User {
     @Column(nullable = false)
     private String name;
 
-    @Column (nullable = false)
+    // null cuando la cuenta se creo con google/facebook y todavia no definio contraseña
     private String password;
 
     @Email(message = "El mail tiene que tener un formato correcto")
@@ -36,7 +36,7 @@ public class User {
     @Size(min = 7,max = 9)
     private String dni;
 
-    @Column(unique = true, nullable = false, length = 14)
+    @Column(unique = true, length = 14)
     private String phone;
 
     @Column(length = 60)
@@ -60,4 +60,21 @@ public class User {
     }
 
     private boolean enabled;
+
+    public static User fromSocialLogin(String name, String email) {
+        User user = new User();
+        user.setName(name);
+        user.setEmail(email);
+        user.setRole(Role.USER);
+        user.setEnabled(true);
+        return user;
+    }
+
+    public boolean isProfileComplete() {
+        return phone != null && !phone.isBlank() && dni != null && !dni.isBlank();
+    }
+
+    public boolean hasPassword() {
+        return password != null && !password.isBlank();
+    }
 }
