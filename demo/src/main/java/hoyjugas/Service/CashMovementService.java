@@ -132,9 +132,10 @@ public class CashMovementService {
             cell.setCellStyle(headerStyle);
         }
         sheet.createFreezePane(0, 1);
+        // Un solo estilo para todas las filas: Excel admite como maximo 64.000 por archivo
+        CellStyle rowStyle = workbook.createCellStyle();
         for (CashMovement movement : movements) {
             Row row = sheet.createRow(rowIndex);
-            CellStyle rowStyle = workbook.createCellStyle();
             int col = 0;
             createCell(row, col++, movement.getReceiptNumber(), rowStyle);
             createCell(row, col++, formatAmount(movement.getAmount()), rowStyle);

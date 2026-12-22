@@ -73,12 +73,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
         }
     }
 
-    // Path sin el context-path (/hoyjugas)
+    // getServletPath ya viene decodificado y sin el context-path (/hoyjugas), igual que lo ve Spring MVC.
+    // Con getRequestURI (crudo), /auth/%67oogle llegaba al controller pero esquivaba el limite.
     private String pathOf(HttpServletRequest request) {
-        String uri = request.getRequestURI();
-        String context = request.getContextPath();
-        return context != null && !context.isEmpty() && uri.startsWith(context)
-                ? uri.substring(context.length())
-                : uri;
+        String pathInfo = request.getPathInfo();
+        return pathInfo == null ? request.getServletPath() : request.getServletPath() + pathInfo;
     }
 }

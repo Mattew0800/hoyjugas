@@ -4,6 +4,7 @@ import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, Validatio
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../services/AuthService/auth-service';
 import { ErrorHandlerService } from '../../services/ErrorHandlerService/error-handler.service';
+import { CustomValidators } from '../../validators/custom-validators';
 
 @Component({
   selector: 'app-reset-password',
@@ -39,9 +40,9 @@ export class ResetPasswordComponent implements OnInit, OnDestroy {
           nonNullable: true,
           validators: [
             Validators.required,
-            Validators.minLength(6),
-            Validators.pattern(/\S/),
-            Validators.maxLength(128)
+            Validators.minLength(CustomValidators.PASSWORD_MIN),
+            CustomValidators.strongPasswordValidator(),
+            Validators.maxLength(CustomValidators.PASSWORD_MAX)
           ]
         }),
         confirmPassword: new FormControl('', {

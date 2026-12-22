@@ -35,7 +35,7 @@ export class CustomValidators {
 
   /**
    * Valida que un DNI sea válido para Argentina
-   * Formato esperado: 7-10 dígitos (con o sin puntos)
+   * Formato esperado: 7-9 dígitos (con o sin puntos)
    */
   static argentineDniValidator(): ValidatorFn {
     return (control: AbstractControl): ValidationErrors | null => {
@@ -53,19 +53,33 @@ export class CustomValidators {
         return { invalidArgentineDni: { value: value, message: 'El DNI solo puede contener números' } };
       }
 
-      // Argentine DNI must be between 7 and 10 digits
+      // Argentine DNI must be between 7 and 9 digits
       // Format: XX.XXX.XXX or XXXXXXXX (most common is 8 digits)
       // Examples: 12.345.678 or 12345678
-      if (cleanDni.length < 7 || cleanDni.length > 10) {
+      if (cleanDni.length < 7 || cleanDni.length > 9) {
         return {
           invalidArgentineDni: {
             value: value,
-            message: 'El DNI debe tener entre 7 y 10 dígitos. Formato: XX.XXX.XXX o XXXXXXXX'
+            message: 'El DNI debe tener entre 7 y 9 dígitos. Formato: XX.XXX.XXX o XXXXXXXX'
           }
         };
       }
 
       return null;
+    };
+  }
+
+  /**
+   * Misma regla que el backend: al menos una mayúscula, una minúscula y un número
+   */
+  static readonly PASSWORD_MIN = 6;
+  static readonly PASSWORD_MAX = 15;
+  static readonly STRONG_PASSWORD = /^(?=.*\p{Ll})(?=.*\p{Lu})(?=.*\d).+$/u;
+
+  static strongPasswordValidator(): ValidatorFn {
+    return (control: AbstractControl): ValidationErrors | null => {
+      const value = control.value || '';
+      return !value || CustomValidators.STRONG_PASSWORD.test(value) ? null : { weakPassword: true };
     };
   }
 

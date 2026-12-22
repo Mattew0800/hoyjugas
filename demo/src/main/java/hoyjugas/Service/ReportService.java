@@ -9,6 +9,7 @@ import hoyjugas.Enum.Role;
 import hoyjugas.Model.Supplier;
 import hoyjugas.Model.User;
 import hoyjugas.Repository.CategoryRepository;
+import hoyjugas.Repository.ExpenseConceptRepository;
 import hoyjugas.Repository.ExpenseRepository;
 import hoyjugas.Repository.ProductRepository;
 import hoyjugas.Repository.SupplierRepository;
@@ -41,6 +42,7 @@ public class ReportService {
     private final CategoryRepository categoryRepository;
     private final SupplierRepository supplierRepository;
     private final ExpenseRepository expenseRepository;
+    private final ExpenseConceptRepository expenseConceptRepository;
     private final InventoryService inventoryService;
     private final CategoryService categoryService;
 
@@ -212,6 +214,10 @@ public class ReportService {
         }
         if (dto.getDateTo() != null) {
             filters.add("Hasta: " + dto.getDateTo().format(DATE));
+        }
+        if (dto.getConceptId() != null) {
+            expenseConceptRepository.findById(dto.getConceptId())
+                    .ifPresent(c -> filters.add("Concepto: " + c.getName()));
         }
         if (dto.getSupplierId() != null) {
             supplierRepository.findById(dto.getSupplierId())

@@ -153,12 +153,15 @@ public abstract class BaseBookingService{
         return BookingResponseDTO.fromEntity(booking, depositAmount, remainingAmount, createdByName, collectedByName);
     }
 
+    // Credito que pasa de un turno al que lo reemplaza cuando se reprograma
+    protected static final String TRANSFER_PREFIX = "TRANSFER-FROM-";
+
     protected Payment buildTransferPayment(Booking original, Booking newBooking, BigDecimal amount, User employee) {
         Payment transfer = buildPayment(
                 newBooking,
                 PaymentMethod.INTERNO,
                 amount,
-                "TRANSFER-FROM-" + original.getBookingNumber(),
+                TRANSFER_PREFIX + original.getBookingNumber(),
                 employee,
                 PaymentType.DEPOSITO
         );

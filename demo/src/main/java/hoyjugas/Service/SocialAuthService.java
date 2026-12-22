@@ -4,6 +4,7 @@ import hoyjugas.DTO.User.LoginResponseDTO;
 import hoyjugas.DTO.User.SocialLoginResult;
 import hoyjugas.DTO.User.SocialProfile;
 import hoyjugas.Enum.AuthProvider;
+import hoyjugas.Enum.Role;
 import hoyjugas.Model.User;
 import hoyjugas.Model.UserIdentity;
 import hoyjugas.Repository.UserIdentityRepository;
@@ -13,6 +14,7 @@ import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -24,6 +26,7 @@ import javax.crypto.SecretKey;
 import java.util.Date;
 import java.util.function.Supplier;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class SocialAuthService {
@@ -143,6 +146,14 @@ public class SocialAuthService {
                 // la cuenta ya tiene OTRA cuenta de este proveedor vinculada
                 throw new ResponseStatusException(HttpStatus.CONFLICT,
                         "Ese email ya está vinculado a otra cuenta de " + provider.getDisplayName());
+            }
+            // El registro con contraseña no verifica el email: pudo haberlo hecho otra persona. El proveedor si lo
+            // verifico, asi que la contraseña anterior deja de valer (se crea otra con "Olvidé mi contraseña").
+            // Empleados y admins la conservan: esas cuentas las da de alta el complejo.
+            if (user.getRole() == Role.USER && user.hasPassword()) {
+                user.setPassword(null);
+                user = userRepository.save(user);
+                log.info("Usuario {} vinculó {}: se anuló la contraseña previa.", user.getId(), provider.getDisplayName());
             }
         } else {
             user = userRepository.save(User.fromSocialLogin(resolveName(profile), profile.email()));

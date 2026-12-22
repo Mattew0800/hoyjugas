@@ -1,5 +1,6 @@
 package hoyjugas.DTO.User;
 
+import hoyjugas.DTO.PasswordRules;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -23,12 +24,12 @@ public class RegisterRequestDTO {
     private String email;
 
     @NotBlank(message = "La contraseña es requerida")
-    @Pattern(regexp = "^(?=.*\\p{Ll})(?=.*\\p{Lu})(?=.*\\d).+$", message = "La contraseña debe tener al menos una mayúscula, una minúscula y un número")
-    @Size(min = 6, max = 100, message = "La contraseña debe tener entre 6 y 100 caracteres")//dsps cambiar la animalada esta jijox
+    @Pattern(regexp = PasswordRules.REGEX, message = PasswordRules.REGEX_MESSAGE)
+    @Size(min = PasswordRules.MIN, max = PasswordRules.MAX, message = PasswordRules.SIZE_MESSAGE)
     private String password;
 
     @NotBlank(message = "El DNI es requerido")
-    @Pattern(regexp = "^\\d{7,10}$", message = "El DNI debe tener entre 7 y 10 dígitos numéricos")
+    @Pattern(regexp = "^\\d{7,9}$", message = "El DNI debe tener entre 7 y 9 dígitos numéricos")
     private String dni;
 
     @NotBlank(message = "El teléfono es requerido")
