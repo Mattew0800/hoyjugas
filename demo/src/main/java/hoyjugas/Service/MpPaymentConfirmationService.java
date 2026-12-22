@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -233,8 +234,7 @@ public class MpPaymentConfirmationService extends BaseBookingService {
         if (externalRef == null) return;
         mpPaymentAuditRepository.findFirstByExternalReferenceOrderByCreatedAtDesc(externalRef).ifPresent(audit -> {
             String previousStatus = audit.getPaymentStatus();
-            if (java.util.Objects.equals(previousStatus, mpPayment.getStatus())
-                    && java.util.Objects.equals(audit.getPaymentStatusDetail(), mpPayment.getStatusDetail())) {
+            if (isRepeatedStatus(audit, mpPayment)) {
                 return; // webhook repetido sin cambios: no se guarda otra fila de historial
             }
             audit.setPaymentId(mpPayment.getId() != null ? String.valueOf(mpPayment.getId()) : null);
@@ -260,6 +260,7 @@ public class MpPaymentConfirmationService extends BaseBookingService {
         if (externalRef == null) return;
         mpPaymentAuditRepository.findFirstByExternalReferenceOrderByCreatedAtDesc(externalRef).ifPresent(audit -> {
             String previousStatus = audit.getPaymentStatus();
+            boolean repeated = isRepeatedStatus(audit, mpPayment);
             audit.setPaymentId(mpPayment.getId() != null ? String.valueOf(mpPayment.getId()) : null);
             audit.setPaymentStatus(mpPayment.getStatus());
             audit.setPaymentStatusDetail(mpPayment.getStatusDetail());
@@ -292,6 +293,9 @@ public class MpPaymentConfirmationService extends BaseBookingService {
             audit.setPaymentTypeId(mpPayment.getPaymentTypeId());
             audit.setInstallments(mpPayment.getInstallments());
             mpPaymentAuditRepository.save(audit);
+            if (repeated) {
+                return; // webhook repetido: se refrescan los datos pero no se agrega otra fila de historial
+            }
             MpPaymentStatusHistory history = buildHistory(
                     audit,
                     previousStatus,
@@ -301,6 +305,14 @@ public class MpPaymentConfirmationService extends BaseBookingService {
             );
             mpPaymentStatusHistoryRepository.save(history);
         });
+    }
+
+    // Mismo pago, mismo estado y mismo detalle. Compara el id del pago porque una reserva puede tener varios
+    // intentos (ej: dos tarjetas rechazadas) y cada uno tiene que quedar en el historial.
+    private boolean isRepeatedStatus(MpPaymentAudit audit, Payment mpPayment) {
+        return Objects.equals(audit.getPaymentId(), String.valueOf(mpPayment.getId()))
+                && Objects.equals(audit.getPaymentStatus(), mpPayment.getStatus())
+                && Objects.equals(audit.getPaymentStatusDetail(), mpPayment.getStatusDetail());
     }
 
     private MpPaymentStatusHistory buildHistory(MpPaymentAudit audit,String previousStatus, String newStatus,String statusDetail,LocalDateTime changedAt) {

@@ -425,9 +425,17 @@ public class BookingService extends BaseBookingService {
                             config.getCancellationHoursLimit()));
         }
         Space space = lockActiveSpaceOrThrow(dto.getSpaceId());
-        LocalDateTime endDatetime = dto.getStartDatetime().plusMinutes(space.getSlotDuration());
-        validateAvailability(space.getId(), dto.getStartDatetime(), endDatetime);
-        BigDecimal newPrice = pricingService.getPriceForSlot(space, dto.getStartDatetime());
+        // Se mantiene la cantidad de bloques del turno original
+        int slots = original.getSlots() != null ? original.getSlots() : 1;
+        LocalDateTime endDatetime = dto.getStartDatetime().plusMinutes(space.getSlotDuration() * slots);
+        // Se excluye el turno original: si no, correrlo una hora chocaria contra si mismo
+        if (bookingRepository.existsActiveBookingInSlot(
+                space.getId(), dto.getStartDatetime(), endDatetime, original.getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "El espacio ya está reservado en ese horario");
+        }
+        BigDecimal newPrice = pricingService.getPriceForSlot(space, dto.getStartDatetime())
+                .multiply(BigDecimal.valueOf(slots));
         original.setBookingStatus(BookingStatus.CANCELADO);
         original.setCancelledAt(LocalDateTime.now());
         original.setCancellationReason(dto.getCancellationReason() != null
@@ -447,14 +455,14 @@ public class BookingService extends BaseBookingService {
                 endDatetime,
                 newPrice
         );
-        newBooking.setSlots(original.getSlots());
+        newBooking.setSlots(slots);
         newBooking.setRescheduledFrom(original);
         newBooking.setCreatedBy(employee);
         newBooking.setTermsAccepted(dto.getTermsAccepted());
         newBooking.setTermsAcceptedAt(LocalDateTime.now());
         newBooking.setBookingStatus(BookingStatus.CONFIRMADO);
         Booking saved = bookingRepository.save(newBooking);
-        saved.setBookingNumber(String.format("%06d", saved.getId()));
+        saved.setBookingNumber("BK-" + String.format("%08d", saved.getId()));
         paymentRepository.save(buildTransferPayment(original,newBooking,alreadyPaid,employee));
         saved.setPaymentStatus(calculatePaymentStatus(saved.getId(), newPrice));
         bookingRepository.save(saved);

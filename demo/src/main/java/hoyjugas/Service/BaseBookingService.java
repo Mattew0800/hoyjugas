@@ -51,6 +51,9 @@ public abstract class BaseBookingService{
         if (!client.getRole().equals(Role.USER)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El usuario no es un cliente");
         }
+        if (!client.isEnabled()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El cliente está dado de baja");
+        }
         return client;
     }
 

@@ -5,9 +5,11 @@ import hoyjugas.Model.User;
 import hoyjugas.Repository.PasswordResetTokenRepository;
 import hoyjugas.Repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -46,12 +48,15 @@ public class PasswordResetService {
     @Transactional
     public void resetPassword(String token, String newPassword) {
         PasswordResetToken resetToken = tokenRepository.findByToken(token)
-                .orElseThrow(() -> new RuntimeException("Token inválido"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "El link de recuperación no es válido, pedí uno nuevo"));
         if (resetToken.isUsed()) {
-            throw new RuntimeException("Token ya usado");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Este link de recuperación ya fue usado, pedí uno nuevo");
         }
         if (resetToken.getExpiryDate().isBefore(LocalDateTime.now())) {
-            throw new RuntimeException("Token expirado");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "El link de recuperación venció, pedí uno nuevo");
         }
         User user = resetToken.getUser();
         user.setPassword(passwordEncoder.encode(newPassword));

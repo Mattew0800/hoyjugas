@@ -43,9 +43,7 @@ public class BookingReminderScheduler {
                                 booking.getId(), PaymentType.DEVOLUCION, PaymentStatus.PAGADO);
                         BigDecimal remaining = booking.getTotalAmount()
                                 .subtract(totalCollected).max(BigDecimal.ZERO);
-                        whatsAppService.sendBookingReminder(booking, remaining);
-                        notification.setStatus(NotificationStatus.ENVIADO);
-                        notification.setSentAt(LocalDateTime.now());
+                        markResult(notification, whatsAppService.sendBookingReminder(booking, remaining));
                     } catch (Exception e) {
                         notification.setStatus(NotificationStatus.ERROR);
                         log.error("Error enviando recordatorio {}: {}", notification.getId(), e.getMessage());
@@ -54,23 +52,28 @@ public class BookingReminderScheduler {
                 }
             }else if(notification.getType() == NotificationType.CANCELACION) {
                 try {
-                    whatsAppService.sendCancellationNotification(booking);
-                    notification.setStatus(NotificationStatus.ENVIADO);
-                    notification.setSentAt(LocalDateTime.now());
+                    markResult(notification, whatsAppService.sendCancellationNotification(booking));
                 } catch (Exception e) {
                     notification.setStatus(NotificationStatus.ERROR);
                     log.error("Error enviando cancelación {}: {}", notification.getId(), e.getMessage());
                 }
             }else if(notification.getType() == NotificationType.AUSENTE) {
                 try {
-                    whatsAppService.sendAbsentNotification(booking);
-                    notification.setStatus(NotificationStatus.ENVIADO);
-                    notification.setSentAt(LocalDateTime.now());
+                    markResult(notification, whatsAppService.sendAbsentNotification(booking));
                 } catch (Exception e) {
                     notification.setStatus(NotificationStatus.ERROR);
                     log.error("Error enviando aviso de ausentismo {}: {}", notification.getId(), e.getMessage());
                 }
             }
+        }
+    }
+
+    private void markResult(BookingNotification notification, boolean sent) {
+        if (sent) {
+            notification.setStatus(NotificationStatus.ENVIADO);
+            notification.setSentAt(LocalDateTime.now());
+        } else {
+            notification.setStatus(NotificationStatus.ERROR);
         }
     }
 }
