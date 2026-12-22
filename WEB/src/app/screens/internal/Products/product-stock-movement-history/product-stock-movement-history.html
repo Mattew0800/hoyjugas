@@ -15,16 +15,48 @@
 
     <div class="history-filters">
 
-      <div class="filter-field">
-        <label for="movement-product">Producto</label>
-        <select id="movement-product" [(ngModel)]="selectedProductId">
+      <div class="filter-field product-filter-field">
+        <label for="movement-product-search">Buscar producto</label>
+
+        <div class="product-search-control">
+          <input
+            id="movement-product-search"
+            type="text"
+            [(ngModel)]="productSearchTerm"
+            (keyup.enter)="searchProductOptions()"
+            placeholder="Nombre o código del producto">
+
+          <button
+            type="button"
+            (click)="searchProductOptions()"
+            [disabled]="loadingProducts">
+            {{ loadingProducts ? 'Buscando...' : 'Buscar' }}
+          </button>
+        </div>
+
+        <select
+          id="movement-product"
+          [(ngModel)]="selectedProductId">
           <option [ngValue]="null">Todos los productos</option>
-          @for (product of products; track product.id) {
+
+          @for (product of productOptions; track product.id) {
             <option [ngValue]="product.id">
               {{ product.name }}
             </option>
           }
         </select>
+
+        @if (productSearchError) {
+          <span class="product-search-error">
+            {{ productSearchError }}
+          </span>
+        }
+
+        @if (!loadingProducts && productSearchTerm.trim() && productOptions.length === 0 && !productSearchError) {
+          <span class="product-search-hint">
+            No se encontraron productos.
+          </span>
+        }
       </div>
 
       <div class="filter-field">

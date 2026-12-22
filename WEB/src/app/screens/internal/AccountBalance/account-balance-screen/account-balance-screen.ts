@@ -79,8 +79,9 @@ export class AccountBalanceScreen implements OnInit {
 
   loadCustomers(): void {
     this.loadingCustomers = true;
+    this.errorMessage = '';
 
-    this.userService.getClients(true).subscribe({
+    this.userService.getClients().subscribe({
       next: customers => {
         this.customers = customers;
         this.loadingCustomers = false;
@@ -318,6 +319,23 @@ export class AccountBalanceScreen implements OnInit {
   continueToPin(): void {
     if (this.processing) return;
 
+    if (!this.payTotal) {
+      if (
+        this.paymentAmount === null ||
+        !Number.isFinite(this.paymentAmount) ||
+        this.paymentAmount <= 0
+      ) {
+        this.errorMessage = 'Ingresá un importe válido.';
+        return;
+      }
+
+      if (this.debt && this.paymentAmount > this.debt.totalDebt) {
+        this.errorMessage = 'El importe no puede superar la deuda.';
+        return;
+      }
+    }
+
+    this.errorMessage = '';
     this.showPaymentForm = false;
     this.showPinForm = true;
   }

@@ -45,7 +45,10 @@ export class CashScreen implements OnInit {
 
   loading = false;
   loadingSummary = false;
+  summaryValid = false;
+
   errorMessage = '';
+  summaryError = '';
 
   dateFrom = '';
   dateTo = '';
@@ -141,6 +144,8 @@ export class CashScreen implements OnInit {
     const requestId = ++this.summaryRequestId;
 
     this.loadingSummary = true;
+    this.summaryValid = false;
+    this.summaryError = '';
 
     this.cashMovementService.getSummary(
       this.buildFilters()
@@ -149,12 +154,14 @@ export class CashScreen implements OnInit {
         if (requestId !== this.summaryRequestId) return;
 
         this.summary = response;
+        this.summaryValid = true;
         this.loadingSummary = false;
       },
       error: error => {
         if (requestId !== this.summaryRequestId) return;
 
-        this.errorMessage = this.errorHandler.getMessage(error);
+        this.summaryError = this.errorHandler.getMessage(error);
+        this.summaryValid = false;
         this.loadingSummary = false;
       }
     });

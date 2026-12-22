@@ -14,7 +14,7 @@
     </div>
 
     @if (errorMessage) {
-      <div class="error-message">
+      <div class="error-message" role="alert">
         {{ errorMessage }}
       </div>
     }
@@ -24,25 +24,49 @@
       <article class="summary-card income">
         <span class="summary-label">Total ingresos</span>
         <strong>
-          {{ loadingSummary ? 'Cargando...' : formatCurrency(summary.totalIngresos) }}
+          @if (loadingSummary) {
+            Cargando...
+          } @else if (summaryValid) {
+            {{ formatCurrency(summary.totalIngresos) }}
+          } @else {
+            No disponible
+          }
         </strong>
       </article>
 
       <article class="summary-card outcome">
         <span class="summary-label">Total egresos</span>
         <strong>
-          {{ loadingSummary ? 'Cargando...' : formatCurrency(summary.totalEgresos) }}
+          @if (loadingSummary) {
+            Cargando...
+          } @else if (summaryValid) {
+            {{ formatCurrency(summary.totalEgresos) }}
+          } @else {
+            No disponible
+          }
         </strong>
       </article>
 
       <article class="summary-card balance">
         <span class="summary-label">Saldo</span>
         <strong>
-          {{ loadingSummary ? 'Cargando...' : formatCurrency(summary.balance) }}
+          @if (loadingSummary) {
+            Cargando...
+          } @else if (summaryValid) {
+            {{ formatCurrency(summary.balance) }}
+          } @else {
+            No disponible
+          }
         </strong>
       </article>
 
     </section>
+
+    @if (summaryError) {
+      <div class="error-message" role="alert">
+        No se pudo actualizar el resumen: {{ summaryError }}
+      </div>
+    }
 
     <section class="movements-container">
 
@@ -139,18 +163,20 @@
                   <td>{{ movement.receiptNumber || '-' }}</td>
                   <td>{{ movement.date | date:'dd/MM/yyyy HH:mm' }}</td>
                   <td>
-                    <span class="movement-type"
-                          [class.income-type]="isIncome(movement.type)"
-                          [class.outcome-type]="!isIncome(movement.type)">
+                    <span
+                      class="movement-type"
+                      [class.income-type]="isIncome(movement.type)"
+                      [class.outcome-type]="!isIncome(movement.type)">
                       {{ getMovementTypeLabel(movement.type) }}
                     </span>
                   </td>
                   <td>{{ movement.clientOrConcept || '-' }}</td>
                   <td>{{ getPaymentMethodLabel(movement.paymentMethod) }}</td>
                   <td>{{ movement.registeredByName || '-' }}</td>
-                  <td class="amount-column"
-                      [class.income-amount]="isIncome(movement.type)"
-                      [class.outcome-amount]="!isIncome(movement.type)">
+                  <td
+                    class="amount-column"
+                    [class.income-amount]="isIncome(movement.type)"
+                    [class.outcome-amount]="!isIncome(movement.type)">
                     {{ formatCurrency(movement.amount) }}
                   </td>
                 </tr>
@@ -167,14 +193,14 @@
           <div>
             <button
               class="btn-secondary"
-              [disabled]="page === 0"
+              [disabled]="page === 0 || loading"
               (click)="previousPage()">
               Anterior
             </button>
 
             <button
               class="btn-secondary"
-              [disabled]="page + 1 >= totalPages"
+              [disabled]="page + 1 >= totalPages || loading"
               (click)="nextPage()">
               Siguiente
             </button>

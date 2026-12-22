@@ -11,13 +11,29 @@ export const httpErrorInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
-
       console.error(
         `[HTTP ${error.status}] ${req.method} ${req.url}`,
         error.error
       );
 
-      if (error.status === 401 && !req.url.endsWith('/login')) {
+      const isStockMovementRequest =
+        req.url.includes('/product/register-movement');
+
+      const responseMessage =
+        typeof error.error === 'string'
+          ? error.error
+          : error.error?.message;
+
+      const isInvalidEmployeePin =
+        error.status === 401 &&
+        isStockMovementRequest &&
+        responseMessage === 'PIN incorrecto';
+
+      if (
+        error.status === 401 &&
+        !req.url.endsWith('/login') &&
+        !isInvalidEmployeePin
+      ) {
         localStorage.removeItem('token');
         localStorage.removeItem('user');
         sessionStorage.clear();
@@ -36,7 +52,7 @@ export const httpErrorInterceptor: HttpInterceptorFn = (req, next) => {
         console.error(`Error interno del servidor: ${error.status}`);
       }
 
-      const message = errorHandler.getMessage(error);
+      errorHandler.getMessage(error);
 
       return throwError(() => error);
     })

@@ -1,5 +1,5 @@
 
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ViewChild } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -36,6 +36,9 @@ interface CartItem {
   styleUrl: './sales-screen.scss'
 })
 export class SalesScreen implements OnInit {
+
+  @ViewChild(SalesHistory)
+  salesHistory?: SalesHistory;
 
   products: ProductListModel[] = [];
   clients: CustomerModel[] = [];
@@ -380,6 +383,7 @@ export class SalesScreen implements OnInit {
         this.paymentMethod = 'EFECTIVO';
         this.submitting = false;
         this.loadProducts();
+        this.salesHistory?.refreshAfterSale();
       },
       error: error => {
         this.errorMessage = this.errorHandler.getMessage(error);
@@ -436,6 +440,7 @@ export class SalesScreen implements OnInit {
     });
   }
 
+
   searchByBarcode(): void {
     const barcode = this.searchTerm.trim();
 
@@ -451,6 +456,8 @@ export class SalesScreen implements OnInit {
         this.searchingBarcode = false;
         this.searchTerm = '';
 
+        this.loadProducts();
+
         if (product.stock <= 0) {
           this.errorMessage = `${product.name} no tiene stock disponible.`;
           return;
@@ -464,4 +471,5 @@ export class SalesScreen implements OnInit {
       }
     });
   }
+
 }

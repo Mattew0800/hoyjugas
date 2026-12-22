@@ -62,6 +62,8 @@ export class ExpensesScreen implements OnInit {
   dateFrom = '';
   dateTo = '';
 
+  expenseDetailError = '';
+
   page = 0;
   pageSize = 20;
   totalPages = 0;
@@ -71,6 +73,7 @@ export class ExpensesScreen implements OnInit {
   conceptIsExtra = false;
 
   private expensesRequestId = 0;
+  private expenseDetailRequestId = 0;
 
   readonly paymentMethods: {
     value: PaymentMethod;
@@ -340,26 +343,38 @@ export class ExpensesScreen implements OnInit {
   }
 
   openExpenseDetail(id: number): void {
-    this.errorMessage = '';
+    const requestId = ++this.expenseDetailRequestId;
+
     this.selectedExpense = null;
+    this.expenseDetailError = '';
     this.loadingExpenseDetail = true;
     this.showExpenseDetailModal = true;
 
     this.expenseService.getExpense(id).subscribe({
       next: response => {
+        if (requestId !== this.expenseDetailRequestId) {
+          return;
+        }
+
         this.selectedExpense = response;
         this.loadingExpenseDetail = false;
       },
       error: error => {
-        this.errorMessage = this.errorHandler.getMessage(error);
+        if (requestId !== this.expenseDetailRequestId) {
+          return;
+        }
+
+        this.expenseDetailError = this.errorHandler.getMessage(error);
         this.loadingExpenseDetail = false;
       }
     });
   }
 
   closeExpenseDetail(): void {
+    this.expenseDetailRequestId++;
     this.showExpenseDetailModal = false;
     this.selectedExpense = null;
+    this.expenseDetailError = '';
     this.loadingExpenseDetail = false;
   }
 }

@@ -1,3 +1,4 @@
+
 <app-internal-header />
 
 <div class="layout">
@@ -383,6 +384,10 @@
       @if (loadingExpenseDetail) {
         <div class="empty-state">
           Cargando detalle...
+        </div>
+      } @else if (expenseDetailError) {
+        <div class="error-message modal-error">
+          {{ expenseDetailError }}
         </div>
       } @else if (selectedExpense) {
         <div class="expense-detail-grid">

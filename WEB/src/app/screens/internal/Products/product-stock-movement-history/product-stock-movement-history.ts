@@ -1,10 +1,10 @@
 
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, OnInit, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 
 import {
-  ProductDetailModel,
+  ProductListModel,
   StockMovementFilterModel,
   StockMovementResponseModel,
   StockMovementType
@@ -22,15 +22,19 @@ import { ErrorHandlerService } from '../../../../services/ErrorHandlerService/er
 })
 export class ProductStockMovementHistory implements OnInit {
 
-  @Input() products: ProductDetailModel[] = [];
   @Output() close = new EventEmitter<void>();
 
   movements: StockMovementResponseModel[] = [];
+  productOptions: ProductListModel[] = [];
 
   loading = false;
+  loadingProducts = false;
   errorMessage = '';
+  productSearchError = '';
 
+  productSearchTerm = '';
   selectedProductId: number | null = null;
+
   selectedType: StockMovementType | '' = '';
   dateFrom = '';
   dateTo = '';
@@ -39,6 +43,9 @@ export class ProductStockMovementHistory implements OnInit {
   pageSize = 10;
   totalPages = 0;
   totalElements = 0;
+
+  private productSearchRequestId = 0;
+  private movementRequestId = 0;
 
   constructor(
     private productService: ProductService,
@@ -49,7 +56,52 @@ export class ProductStockMovementHistory implements OnInit {
     this.loadMovements();
   }
 
+  searchProductOptions(): void {
+    const query = this.productSearchTerm.trim();
+    const requestId = ++this.productSearchRequestId;
+
+    this.productSearchError = '';
+
+    if (!query) {
+      this.productOptions = [];
+      this.selectedProductId = null;
+      this.loadingProducts = false;
+      return;
+    }
+
+    this.loadingProducts = true;
+
+    this.productService.searchProducts(query).subscribe({
+      next: products => {
+        if (requestId !== this.productSearchRequestId) {
+          return;
+        }
+
+        this.productOptions = products;
+        this.loadingProducts = false;
+
+        if (
+          this.selectedProductId !== null &&
+          !products.some(product => product.id === this.selectedProductId)
+        ) {
+          this.selectedProductId = null;
+        }
+      },
+      error: error => {
+        if (requestId !== this.productSearchRequestId) {
+          return;
+        }
+
+        this.productOptions = [];
+        this.loadingProducts = false;
+        this.productSearchError = this.errorHandler.getMessage(error);
+      }
+    });
+  }
+
   loadMovements(): void {
+    const requestId = ++this.movementRequestId;
+
     this.loading = true;
     this.errorMessage = '';
 
@@ -74,6 +126,10 @@ export class ProductStockMovementHistory implements OnInit {
 
     this.productService.getStockMovements(filters).subscribe({
       next: response => {
+        if (requestId !== this.movementRequestId) {
+          return;
+        }
+
         this.movements = response.content;
         this.totalElements = response.totalElements;
         this.totalPages = response.totalPages;
@@ -81,6 +137,10 @@ export class ProductStockMovementHistory implements OnInit {
         this.loading = false;
       },
       error: error => {
+        if (requestId !== this.movementRequestId) {
+          return;
+        }
+
         this.loading = false;
         this.errorMessage = this.errorHandler.getMessage(error);
       }
@@ -88,6 +148,10 @@ export class ProductStockMovementHistory implements OnInit {
   }
 
   applyFilters(): void {
+    if (this.dateFrom && this.dateTo && this.dateFrom > this.dateTo) {
+      return;
+    }
+
     this.currentPage = 0;
     this.loadMovements();
   }

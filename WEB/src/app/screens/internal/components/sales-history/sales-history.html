@@ -1,3 +1,4 @@
+@if (isAdmin) {
 <section class="sales-history">
 
   <header class="history-header">
@@ -173,7 +174,12 @@
           <p>{{ sale.saleNumber }}</p>
         </div>
 
-        <button type="button" (click)="closeDetail()">✕</button>
+        <button
+          type="button"
+          (click)="closeDetail()"
+          [disabled]="showCancelModal || cancellingSaleId !== null">
+          ✕
+        </button>
       </header>
 
       <div class="detail-information">
@@ -290,4 +296,5 @@
 
     </section>
   </div>
+}
 }

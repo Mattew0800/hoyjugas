@@ -1,14 +1,16 @@
 
 function getApiBaseUrl(): string {
-  const hostname = window.location.hostname;
+  const { hostname, origin, protocol } = window.location;
 
-  // Entorno local: Angular (4200) → Spring Boot (8080)
   if (hostname === 'localhost' || hostname === '127.0.0.1') {
     return 'http://localhost:8080/hoyjugas';
   }
 
-  // Entorno público (ngrok/deploy): utiliza el mismo dominio y protocolo
-  return `${window.location.origin}/hoyjugas`;
+  if (protocol !== 'https:') {
+    throw new Error('La aplicación debe ejecutarse mediante HTTPS.');
+  }
+
+  return `${origin}/hoyjugas`;
 }
 
 export function getAuthApiUrl(): string {
@@ -44,57 +46,45 @@ export function getRecurringBookingApiUrl(): string {
 }
 
 export function getProductApiUrl(): string {
-  const host = window.location.hostname;
-  return `http://${host}:8080/hoyjugas/product`;
+  return `${getApiBaseUrl()}/product`;
 }
 
 export function getCategoryApiUrl(): string {
-  const host = window.location.hostname;
-  return `http://${host}:8080/hoyjugas/category`;
+  return `${getApiBaseUrl()}/category`;
 }
 
 export function getSupplierApiUrl(): string {
-  const host = window.location.hostname;
-  return `http://${host}:8080/hoyjugas/suppliers`;
+  return `${getApiBaseUrl()}/suppliers`;
 }
 
 export function getInventoryApiUrl(): string {
-  const host = window.location.hostname;
-  return `http://${host}:8080/hoyjugas/inventory`;
+  return `${getApiBaseUrl()}/inventory`;
 }
 
-
 export function getSaleApiUrl(): string {
-  const host = window.location.hostname;
-  return `http://${host}:8080/hoyjugas/sales`;
+  return `${getApiBaseUrl()}/sales`;
 }
 
 export function getGoodsReceiptApiUrl(): string {
-  const host = window.location.hostname;
-  return `http://${host}:8080/hoyjugas/goods-receipt`;
+  return `${getApiBaseUrl()}/goods-receipt`;
 }
 
 export function getExpenseApiUrl(): string {
-  const host = window.location.hostname;
-  return `http://${host}:8080/hoyjugas/expenses`;
+  return `${getApiBaseUrl()}/expenses`;
 }
 
 export function getCashMovementApiUrl(): string {
-  const host = window.location.hostname;
-  return `http://${host}:8080/hoyjugas/cash-movements`;
+  return `${getApiBaseUrl()}/cash-movements`;
 }
 
 export function getExcelApiUrl(): string {
-  const host = window.location.hostname;
-  return `http://${host}:8080/hoyjugas/excel`;
+  return `${getApiBaseUrl()}/excel`;
 }
 
 export function getAccountBalanceApiUrl(): string {
-  const host = window.location.hostname;
-  return `http://${host}:8080/hoyjugas/account-balance`;
+  return `${getApiBaseUrl()}/account-balance`;
 }
 
 export function getTicketApiUrl(): string {
-  const host = window.location.hostname;
-  return `http://${host}:8080/hoyjugas/tickets`;
+  return `${getApiBaseUrl()}/tickets`;
 }

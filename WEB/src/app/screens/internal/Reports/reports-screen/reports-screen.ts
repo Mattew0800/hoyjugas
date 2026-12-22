@@ -2,6 +2,8 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { forkJoin, of } from 'rxjs';
+import { finalize, map, switchMap } from 'rxjs/operators';
 
 import { InternalHeader } from '../../components/internal-header/internal-header';
 import { InternalSideBar } from '../../components/internal-side-bar/internal-side-bar';
@@ -68,14 +70,16 @@ export class ReportsScreen implements OnInit {
   loadInventoryItems(): void {
     this.loadingInventory = true;
 
-    this.inventoryService.getAllItems().subscribe({
+    this.inventoryService.getAllItems().pipe(
+      finalize(() => {
+        this.loadingInventory = false;
+      })
+    ).subscribe({
       next: response => {
         this.inventoryItems = response.filter(item => item.isActive);
-        this.loadingInventory = false;
       },
       error: error => {
         this.errorMessage = this.errorHandler.getMessage(error);
-        this.loadingInventory = false;
       }
     });
   }
@@ -83,25 +87,57 @@ export class ReportsScreen implements OnInit {
   loadProducts(): void {
     this.loadingProducts = true;
 
-    this.productService.getAllProducts({
-      page: 0,
+    const filters = {
       size: 1000,
       sortBy: 'name',
       sortDirection: 'ASC',
       isActive: true
-    }).subscribe({
-      next: response => {
-        this.products = response.content;
+    };
+
+    this.productService.getAllProducts({
+      ...filters,
+      page: 0
+    }).pipe(
+      switchMap(firstPage => {
+        const remainingPages = Array.from(
+          { length: Math.max(0, firstPage.totalPages - 1) },
+          (_, index) => index + 1
+        );
+
+        if (remainingPages.length === 0) {
+          return of(firstPage.content);
+        }
+
+        return forkJoin(
+          remainingPages.map(page =>
+            this.productService.getAllProducts({
+              ...filters,
+              page
+            })
+          )
+        ).pipe(
+          map(pages => [
+            ...firstPage.content,
+            ...pages.flatMap(page => page.content)
+          ])
+        );
+      }),
+      finalize(() => {
         this.loadingProducts = false;
+      })
+    ).subscribe({
+      next: products => {
+        this.products = products;
       },
       error: error => {
         this.errorMessage = this.errorHandler.getMessage(error);
-        this.loadingProducts = false;
       }
     });
   }
 
   exportCash(): void {
+    if (this.exportingCash) return;
+
     this.startExport('cash');
 
     this.excelService.exportCash({
@@ -118,15 +154,22 @@ export class ReportsScreen implements OnInit {
       size: 1000,
       sortBy: 'date',
       sortDirection: 'desc'
-    }).subscribe({
-      next: blob => this.downloadFile(blob, 'resumen-caja.xlsx'),
-      error: error => this.handleExportError(error),
-      complete: () => this.finishExport('cash')
+    }).pipe(
+      finalize(() => this.finishExport('cash'))
+    ).subscribe({
+      next: blob => {
+        this.downloadFile(blob, 'resumen-caja.xlsx');
+      },
+      error: error => {
+        this.errorMessage = this.errorHandler.getMessage(error);
+      }
     });
   }
 
   exportInventory(): void {
-    if (!this.selectedInventoryItemId) {
+    if (this.exportingInventory) return;
+
+    if (this.selectedInventoryItemId === null) {
       this.errorMessage = 'Seleccioná un artículo de inventario.';
       return;
     }
@@ -135,15 +178,22 @@ export class ReportsScreen implements OnInit {
 
     this.excelService.exportInventoryMovements({
       itemId: this.selectedInventoryItemId
-    }).subscribe({
-      next: blob => this.downloadFile(blob, 'movimientos-inventario.xlsx'),
-      error: error => this.handleExportError(error),
-      complete: () => this.finishExport('inventory')
+    }).pipe(
+      finalize(() => this.finishExport('inventory'))
+    ).subscribe({
+      next: blob => {
+        this.downloadFile(blob, 'movimientos-inventario.xlsx');
+      },
+      error: error => {
+        this.errorMessage = this.errorHandler.getMessage(error);
+      }
     });
   }
 
   exportStock(): void {
-    if (!this.selectedProductId) {
+    if (this.exportingStock) return;
+
+    if (this.selectedProductId === null) {
       this.errorMessage = 'Seleccioná un producto.';
       return;
     }
@@ -163,10 +213,15 @@ export class ReportsScreen implements OnInit {
       size: 1000,
       sortBy: 'createdAt',
       sortDirection: 'desc'
-    }).subscribe({
-      next: blob => this.downloadFile(blob, 'movimientos-stock.xlsx'),
-      error: error => this.handleExportError(error),
-      complete: () => this.finishExport('stock')
+    }).pipe(
+      finalize(() => this.finishExport('stock'))
+    ).subscribe({
+      next: blob => {
+        this.downloadFile(blob, 'movimientos-stock.xlsx');
+      },
+      error: error => {
+        this.errorMessage = this.errorHandler.getMessage(error);
+      }
     });
   }
 
@@ -201,12 +256,5 @@ export class ReportsScreen implements OnInit {
     window.URL.revokeObjectURL(url);
 
     this.successMessage = 'El reporte se descargó correctamente.';
-  }
-
-  private handleExportError(error: any): void {
-    this.errorMessage = this.errorHandler.getMessage(error);
-    this.exportingCash = false;
-    this.exportingInventory = false;
-    this.exportingStock = false;
   }
 }

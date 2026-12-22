@@ -44,6 +44,8 @@ export class SalesHistory implements OnInit {
   totalElements = 0;
   totalAmount = 0;
 
+  isAdmin = false;
+
   selectedSale: SaleResponseModel | null = null;
 
   cancellingSaleId: number | null = null;
@@ -69,8 +71,19 @@ export class SalesHistory implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.loadClients();
-    this.loadSales();
+    this.userService.getMe().subscribe({
+      next: user => {
+        this.isAdmin = user.role === 'ADMIN';
+
+        if (this.isAdmin) {
+          this.loadClients();
+          this.loadSales();
+        }
+      },
+      error: error => {
+        this.errorMessage = this.errorHandler.getMessage(error);
+      }
+    });
   }
 
   private loadClients(): void {
@@ -85,6 +98,11 @@ export class SalesHistory implements OnInit {
   }
 
   loadSales(): void {
+
+    if (!this.isAdmin) {
+      return;
+    }
+
     const requestId = ++this.requestId;
 
     this.loading = true;
@@ -177,9 +195,15 @@ export class SalesHistory implements OnInit {
   }
 
   closeDetail(): void {
-    this.selectedSale = null;
-  }
+    if (this.cancellingSaleId !== null) {
+      return;
+    }
 
+    this.selectedSale = null;
+    this.showCancelModal = false;
+    this.saleToCancel = null;
+    this.employeePin = '';
+  }
   getPaymentMethodLabel(method: PaymentMethod): string {
     return this.paymentMethods.find(item => item.value === method)?.label
       ?? method;
@@ -237,5 +261,10 @@ export class SalesHistory implements OnInit {
         this.errorMessage = this.errorHandler.getMessage(error);
       }
     });
+  }
+
+  refreshAfterSale(): void {
+    this.currentPage = 0;
+    this.search();
   }
 }
