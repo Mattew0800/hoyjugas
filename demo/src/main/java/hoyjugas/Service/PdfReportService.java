@@ -58,7 +58,8 @@ public class PdfReportService {
             float fontSize = columns > MAX_PORTRAIT_COLUMNS ? 8f : 9f;
 
             PdfDocument pdf = new PdfDocument(new PdfWriter(baos));
-            Document document = new Document(pdf, pageSize);
+            // false: las paginas quedan en memoria hasta el final, para poder volver a escribir "Página x de y"
+            Document document = new Document(pdf, pageSize, false);
             document.setMargins(36, 36, 44, 36);
 
             document.add(new Paragraph(config.getSportsComplexName())

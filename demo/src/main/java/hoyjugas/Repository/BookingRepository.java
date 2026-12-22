@@ -14,6 +14,7 @@ import hoyjugas.Enum.PaymentStatus;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface BookingRepository extends JpaRepository<Booking, Long> {
@@ -30,6 +31,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             @Param("endDatetime") LocalDateTime endDatetime,
             @Param("cancelado") BookingStatus cancelado
     );
+    // Turno que reemplazo a otro al reprogramarlo
+    Optional<Booking> findFirstByRescheduledFromIdOrderByIdDesc(Long originalBookingId);
+
     @Modifying (clearAutomatically = true)
     @Query("UPDATE Booking b SET b.bookingNumber = :bookingNumber WHERE b.id = :id")
     void updateBookingNumber(@Param("id") Long id, @Param("bookingNumber") String bookingNumber);

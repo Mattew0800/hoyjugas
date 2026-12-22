@@ -119,6 +119,11 @@ public class BookingService extends BaseBookingService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public BookingResponseDTO createBookingByClient(ClientBookingRequestDTO dto, User client) {
         requireCompleteProfile(client);
+        // Siempre espacio primero y cliente despues: el mismo orden que usan las demas altas de turnos, para no
+        // generar deadlocks. Con el cliente bloqueado, dos reservas suyas en paralelo no leen el mismo conteo.
+        Space space = lockActiveSpaceOrThrow(dto.getSpaceId());
+        userRepository.findByIdForUpdate(client.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado"));
         long pendingBookings = bookingRepository.countPendingWebBookings(
                 client.getId(), BookingStatus.CONFIRMADO, PaymentStatus.NO_PAGADO, LocalDateTime.now());
         if (pendingBookings >= MAX_PENDING_WEB_BOOKINGS) {
@@ -126,7 +131,6 @@ public class BookingService extends BaseBookingService {
                     "Tenés %d reservas pendientes de pago. Completá el pago o esperá a que venzan (se liberan a los %d minutos) para reservar de nuevo.",
                     pendingBookings, PAYMENT_HOLD_MINUTES));
         }
-        Space space = lockActiveSpaceOrThrow(dto.getSpaceId());
         int slots = dto.getSlots() != null ? dto.getSlots() : 1;
         LocalDateTime endDatetime = dto.getStartDatetime()
                 .plusMinutes(space.getSlotDuration() * slots);
@@ -139,7 +143,7 @@ public class BookingService extends BaseBookingService {
         Booking saved = bookingRepository.save(booking);
         saved = assignBookingNumber(saved);
         bookingRepository.save(saved);
-        scheduleReminder(saved);
+        // El recordatorio lo crea MpPaymentConfirmationService cuando se acredita el pago
         return buildBookingResponseDTO(saved);
     }
 
@@ -469,7 +473,12 @@ public class BookingService extends BaseBookingService {
         scheduleReminder(saved);
         // ver esto de vuelta scheduleNotification(saved, NotificationType.CANCELACION);
         whatsAppService.sendRescheduleNotification(original, saved);
-        return buildBookingResponseDTO(saved);
+        BookingResponseDTO response = buildBookingResponseDTO(saved);
+        // booking_number es updatable = false: el setter de arriba solo cambia el objeto, se guarda con esta query.
+        // Va al final porque limpia la sesion de Hibernate.
+        bookingRepository.flush();
+        bookingRepository.updateBookingNumber(saved.getId(), saved.getBookingNumber());
+        return response;
     }
 
     //public void markAsPaymentError(Long bookingId){

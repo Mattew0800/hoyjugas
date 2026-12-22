@@ -8,7 +8,7 @@ import lombok.Data;
 public class CompleteProfileRequestDTO {
 
     @NotBlank(message = "El DNI es requerido")
-    @Pattern(regexp = "^\\d{7,10}$", message = "El DNI debe tener entre 7 y 10 dígitos numéricos")
+    @Pattern(regexp = "^\\d{7,9}$", message = "El DNI debe tener entre 7 y 9 dígitos numéricos")
     private String dni;
 
     @NotBlank(message = "El teléfono es requerido")

@@ -1,5 +1,6 @@
 package hoyjugas.DTO.Login;
 
+import hoyjugas.DTO.PasswordRules;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -10,7 +11,7 @@ public class ResetPasswordRequestDTO {
     @NotBlank
     private String token;
 
-    @Size(min = 6, message = "La contraseña debe tener al menos 6 caracteres")
-    @Pattern(regexp = "^(?=.*\\p{Ll})(?=.*\\p{Lu})(?=.*\\d).+$", message = "La contraseña debe tener al menos una mayúscula, una minúscula y un número")
+    @Size(min = PasswordRules.MIN, max = PasswordRules.MAX, message = PasswordRules.SIZE_MESSAGE)
+    @Pattern(regexp = PasswordRules.REGEX, message = PasswordRules.REGEX_MESSAGE)
     private String newPassword;
 }

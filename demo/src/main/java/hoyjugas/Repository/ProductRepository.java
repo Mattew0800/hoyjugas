@@ -29,7 +29,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
                 OR LOWER(p.internalCode) LIKE LOWER(CONCAT('%', :search, '%'))
                 OR LOWER(p.barcode) LIKE LOWER(CONCAT('%', :search, '%')))
             AND (:isActive IS NULL OR p.isActive = :isActive)
-            AND (:lowStock IS NULL OR (:lowStock = true AND p.stock <= p.minimumStock))
+            AND (:lowStock IS NULL OR :lowStock = false OR p.stock <= p.minimumStock)
             ORDER BY p.name ASC
             """)
     Page<Product> findAllWithFilters(

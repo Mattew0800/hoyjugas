@@ -161,10 +161,11 @@
           <div class="input-wrapper">
             <input
               type="password"
-              placeholder="Aj#9fo1U@23"
+              placeholder="Aj#9fo1U"
               formControlName="password"
               name="password"
               autocomplete="new-password"
+              passwordrules="minlength: 6; maxlength: 15; required: lower; required: upper; required: digit;"
               [class.input-valid]="isFieldValid('password')"
               [class.input-error]="isFieldInvalid('password')"
             />
@@ -177,8 +178,10 @@
             @if(form.get('password')?.errors?.['required']) {
               <span class="error-message">La contraseña es requerida</span>
             }
-            @if(form.get('password')?.errors?.['minLength']) {
-              <span class="error-message">La contraseña debe tener al menos 6 caracteres</span>
+            @if(form.get('password')?.errors?.['minlength'] || form.get('password')?.errors?.['maxlength']) {
+              <span class="error-message">La contraseña debe tener entre 6 y 15 caracteres</span>
+            } @else if(form.get('password')?.errors?.['weakPassword']) {
+              <span class="error-message">La contraseña debe tener al menos una mayúscula, una minúscula y un número</span>
             }
           }
         </div>
@@ -189,7 +192,7 @@
           <div class="input-wrapper">
             <input
               type="password"
-              placeholder="Aj#9fo1U@23"
+              placeholder="Aj#9fo1U"
               formControlName="confirmPassword"
               [class.input-valid]="isFieldValid('confirmPassword')"
               [class.input-error]="isFieldInvalid('confirmPassword')"

@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { Header } from '../header/header';
 import { BottomNavbar } from '../bottom-navbar/bottom-navbar';
 import {UserService} from '../../services/UserService/user-service';
+import { CustomValidators } from '../../validators/custom-validators';
 
 @Component({
   selector: 'app-change-password',
@@ -43,7 +44,7 @@ export class ChangePassword {
       currentPassword: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(1)] }),
       newPassword: new FormControl('', {
         nonNullable: true,
-        validators: [Validators.required, Validators.minLength(8), Validators.pattern(/[0-9!@#$%^&*(),.?":{}|<>]/)]
+        validators: [Validators.required, Validators.minLength(CustomValidators.PASSWORD_MIN), Validators.maxLength(CustomValidators.PASSWORD_MAX), CustomValidators.strongPasswordValidator()]
       }),
       confirmPassword: new FormControl('', { nonNullable: true, validators: [Validators.required] })
     }, { validators: ChangePassword.passwordsMatchValidator });
@@ -112,12 +113,13 @@ export class ChangePassword {
 
   }
 
-  get hasMinLength(): boolean {
-    return this.passwordForm.controls.newPassword.value.length >= 8;
+  get hasValidLength(): boolean {
+    const length = this.passwordForm.controls.newPassword.value.length;
+    return length >= CustomValidators.PASSWORD_MIN && length <= CustomValidators.PASSWORD_MAX;
   }
 
-  get hasNumberOrSpecial(): boolean {
-    return /[0-9!@#$%^&*(),.?":{}|<>]/.test(this.passwordForm.controls.newPassword.value);
+  get hasRequiredCharacters(): boolean {
+    return CustomValidators.STRONG_PASSWORD.test(this.passwordForm.controls.newPassword.value);
   }
 
   get newPasswordLength(): number {

@@ -14,6 +14,7 @@ import {
 import {Meta} from '@angular/platform-browser';
 import {DOCUMENT} from '@angular/common';
 import {CustomValidators} from '../../validators/custom-validators';
+import {toLocalPhone} from '../../utils/phone';
 import {AuthService} from '../../services/AuthService/auth-service';
 import {RegisterRequestDTO} from '../../models/RegisterRequestDTO';
 
@@ -66,7 +67,7 @@ export class SignUp implements OnInit, OnDestroy, AfterViewInit{
 
       dni: new FormControl(SignUp.savedFormValues?.['dni'] ?? '',[
         Validators.required,
-        Validators.pattern(/^([0-9]{1,3}\.?){2}[0-9]{3,4}$|^[0-9]{7,10}$/),
+        Validators.pattern(/^([0-9]{1,3}\.?){2}[0-9]{3,4}$|^[0-9]{7,9}$/),
         CustomValidators.argentineDniValidator()
       ]),
 
@@ -81,7 +82,7 @@ export class SignUp implements OnInit, OnDestroy, AfterViewInit{
         //Permite subdominios
       ]),
 
-      password: new FormControl(SignUp.savedFormValues?.['password'] ?? '', [Validators.required, Validators.minLength(6), Validators.pattern(/\S/)]),
+      password: new FormControl(SignUp.savedFormValues?.['password'] ?? '', [Validators.required, Validators.minLength(CustomValidators.PASSWORD_MIN), Validators.maxLength(CustomValidators.PASSWORD_MAX), CustomValidators.strongPasswordValidator()]),
 
       confirmPassword: new FormControl(SignUp.savedFormValues?.['confirmPassword'] ?? '', [
         Validators.required,
@@ -158,8 +159,9 @@ export class SignUp implements OnInit, OnDestroy, AfterViewInit{
 
     const user : RegisterRequestDTO = {
       name: this.form.value.name,
-      phone: this.form.value.phone,
-      dni: this.form.value.dni,
+      // El form acepta espacios y puntos, el backend solo dígitos
+      phone: toLocalPhone(this.form.value.phone),
+      dni: (this.form.value.dni ?? '').replace(/\D/g, ''),
       email: this.form.value.email,
       password: this.form.value.password
     }

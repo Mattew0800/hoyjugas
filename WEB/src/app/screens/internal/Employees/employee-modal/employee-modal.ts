@@ -11,6 +11,8 @@ import { FormsModule } from '@angular/forms';
 import {
   EmployeeUpdateModel
 } from '../../models/employee-modal';
+import { toLocalPhone } from '../../../../utils/phone';
+import { CustomValidators } from '../../../../validators/custom-validators';
 
 export interface EmployeeModel {
   id: number;
@@ -91,7 +93,7 @@ export class EmployeeModal implements OnInit {
     if (this.employee) {
       this.name = this.employee.name;
       this.email = this.employee.email;
-      this.phone = this.employee.phone;
+      this.phone = toLocalPhone(this.employee.phone);
       this.dni = this.employee.dni;
       this.active = this.employee.active;
     }
@@ -315,9 +317,16 @@ export class EmployeeModal implements OnInit {
       return true;
     }
 
-    if (password.length < 6) {
+    if (password.length < CustomValidators.PASSWORD_MIN ||
+      password.length > CustomValidators.PASSWORD_MAX) {
       this.passwordError =
-        'La contraseña debe tener al menos 6 caracteres.';
+        'La contraseña debe tener entre 6 y 15 caracteres.';
+      return false;
+    }
+
+    if (!CustomValidators.STRONG_PASSWORD.test(password)) {
+      this.passwordError =
+        'La contraseña debe tener al menos una mayúscula, una minúscula y un número.';
       return false;
     }
 

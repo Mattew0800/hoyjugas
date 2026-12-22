@@ -1,5 +1,6 @@
 package hoyjugas.Scheduler;
 
+import hoyjugas.Enum.BookingStatus;
 import hoyjugas.Enum.NotificationStatus;
 import hoyjugas.Enum.NotificationType;
 import hoyjugas.Enum.PaymentStatus;
@@ -38,6 +39,13 @@ public class BookingReminderScheduler {
                 LocalDateTime sendAt = booking.getStartDatetime()
                         .minusHours(notification.getHoursBefore());
                 if (LocalDateTime.now().isAfter(sendAt)) {
+                    if (booking.getBookingStatus() != BookingStatus.CONFIRMADO
+                            || !booking.getStartDatetime().isAfter(LocalDateTime.now())) {
+                        // Turno cancelado o que ya empezo: no se manda. Se borra (y no se marca ERROR) para que
+                        // se pueda crear otro si la reserva se reactiva por un pago tardio.
+                        bookingNotificationRepository.delete(notification);
+                        continue;
+                    }
                     try {
                         BigDecimal totalCollected = paymentRepository.findTotalByBookingIdExcludingType(
                                 booking.getId(), PaymentType.DEVOLUCION, PaymentStatus.PAGADO);

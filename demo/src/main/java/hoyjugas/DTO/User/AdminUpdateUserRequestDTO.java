@@ -20,7 +20,7 @@ public class AdminUpdateUserRequestDTO {
     @Size(max = 100)
     private String email;
 
-    @Pattern(regexp = "^\\d{7,10}$")
+    @Pattern(regexp = "^\\d{7,9}$", message = "El DNI debe tener entre 7 y 9 dígitos numéricos")
     private String dni;
 
     @Pattern(regexp = "^[0-9]{10}$")
