@@ -31,7 +31,6 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             @Param("endDatetime") LocalDateTime endDatetime,
             @Param("cancelado") BookingStatus cancelado
     );
-    // Turno que reemplazo a otro al reprogramarlo
     Optional<Booking> findFirstByRescheduledFromIdOrderByIdDesc(Long originalBookingId);
 
     @Modifying (clearAutomatically = true)
@@ -200,8 +199,6 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             @Param("cancelled") BookingStatus cancelled,
             @Param("now") LocalDateTime now);
 
-    // Reservas web retenidas esperando pago (las mismas que cancela el scheduler al vencer).
-    // Los turnos fijos y los de empleado no cuentan.
     @Query("""
         SELECT COUNT(b) FROM Booking b
         WHERE b.client.id = :clientId

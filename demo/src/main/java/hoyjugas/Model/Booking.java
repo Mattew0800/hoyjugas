@@ -102,6 +102,10 @@ public class Booking {
     @JoinColumn(name = "marked_absent_by")
     private User markedAbsentBy;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cancelled_by")
+    private User cancelledBy;
+
     private Boolean accountBalance = false;
 
     @Column(length = 1000)

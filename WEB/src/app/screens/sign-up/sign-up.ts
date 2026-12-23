@@ -159,7 +159,6 @@ export class SignUp implements OnInit, OnDestroy, AfterViewInit{
 
     const user : RegisterRequestDTO = {
       name: this.form.value.name,
-      // El form acepta espacios y puntos, el backend solo dígitos
       phone: toLocalPhone(this.form.value.phone),
       dni: (this.form.value.dni ?? '').replace(/\D/g, ''),
       email: this.form.value.email,

@@ -55,7 +55,6 @@ public class SocialAuthService {
                     .findByProviderAndProviderUserId(AuthProvider.FACEBOOK, profile.providerUserId())
                     .isPresent();
             if (!known && (profile.email() == null || profile.email().isBlank())) {
-                // Facebook no nos dio el mail: se lo pedimos a la persona en un segundo paso
                 return new SocialLoginResult(null, createFacebookSignupToken(profile));
             }
             return new SocialLoginResult(loginOrCreate(AuthProvider.FACEBOOK, profile), null);
@@ -143,7 +142,6 @@ public class SocialAuthService {
                         "Ya existe una cuenta con ese email, ingresá con tu contraseña o con Google");
             }
             if (identityRepository.existsByUserIdAndProvider(user.getId(), provider)) {
-                // la cuenta ya tiene OTRA cuenta de este proveedor vinculada
                 throw new ResponseStatusException(HttpStatus.CONFLICT,
                         "Ese email ya está vinculado a otra cuenta de " + provider.getDisplayName());
             }

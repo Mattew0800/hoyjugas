@@ -267,9 +267,12 @@ public class BookingService extends BaseBookingService {
     }
 
     @Transactional
-    public BookingResponseDTO cancelBooking(CancelBookingRequestDTO dto, User employee) {
+    public BookingResponseDTO cancelBooking(CancelBookingRequestDTO dto, User cancelledBy) {
         Long bookingId = dto.getBookingId();
         Booking booking = getBookingOrThrow(bookingId);
+        if (cancelledBy.getRole().equals(Role.USER) && !booking.getClient().getId().equals(cancelledBy.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No tenés permiso para cancelar este turno");
+        }
         if (booking.getBookingStatus().equals(BookingStatus.FINALIZADO)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No se puede cancelar un turno finalizado");
         }
@@ -302,6 +305,7 @@ public class BookingService extends BaseBookingService {
         booking.setBookingStatus(BookingStatus.CANCELADO);
         booking.setCancelledAt(LocalDateTime.now());
         booking.setCancellationReason(dto.getCancellationReason());
+        booking.setCancelledBy(cancelledBy);
         booking.setPaymentStatus(calculatePaymentStatus(bookingId, booking.getTotalAmount()));
         bookingRepository.save(booking);
         // ver esto xd scheduleNotification(booking, NotificationType.CANCELACION);
@@ -341,6 +345,8 @@ public class BookingService extends BaseBookingService {
         BookingResponseDTO response = buildBookingResponseDTO(booking);
         if (!role.equals(Role.USER)) {
             response.setObservations(booking.getObservations());
+            response.setCancelledByName(booking.getCancelledBy() != null
+                    ? booking.getCancelledBy().getName() : null);
         }
         return response;
     }
@@ -429,10 +435,8 @@ public class BookingService extends BaseBookingService {
                             config.getCancellationHoursLimit()));
         }
         Space space = lockActiveSpaceOrThrow(dto.getSpaceId());
-        // Se mantiene la cantidad de bloques del turno original
         int slots = original.getSlots() != null ? original.getSlots() : 1;
         LocalDateTime endDatetime = dto.getStartDatetime().plusMinutes(space.getSlotDuration() * slots);
-        // Se excluye el turno original: si no, correrlo una hora chocaria contra si mismo
         if (bookingRepository.existsActiveBookingInSlot(
                 space.getId(), dto.getStartDatetime(), endDatetime, original.getId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -445,6 +449,7 @@ public class BookingService extends BaseBookingService {
         original.setCancellationReason(dto.getCancellationReason() != null
                 ? dto.getCancellationReason()
                 : "Reprogramado");
+        original.setCancelledBy(employee);
         original.setRefunded(false);
         bookingRepository.save(original);
         BigDecimal alreadyPaid = paymentRepository.findTotalByBookingIdExcludingType(
@@ -826,7 +831,6 @@ public class BookingService extends BaseBookingService {
                 return null;
             });
         } catch (ObjectOptimisticLockingFailureException e) {
-            // Un pago entro justo mientras se cancelaba: no se cancela nada y se reintenta en el proximo ciclo
             log.info("Conflicto con un pago concurrente al cancelar reservas vencidas; se reintenta en el próximo ciclo.");
         }
     }

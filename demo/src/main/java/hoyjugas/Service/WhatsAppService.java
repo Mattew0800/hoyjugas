@@ -24,7 +24,6 @@ public class WhatsAppService {
 
     private final SystemConfigRepository systemConfigRepository;
 
-    // Los envios devuelven true solo si Twilio acepto el mensaje; nunca lanzan excepcion
     public boolean sendBookingReminder(Booking booking, BigDecimal remainingAmount) {
         if (hasNoPhone(booking)) {
             return false;
@@ -48,7 +47,6 @@ public class WhatsAppService {
         }
     }
 
-    // Cuenta creada con Google/Facebook que nunca completo el perfil: no hay a donde mandar el mensaje
     private boolean hasNoPhone(Booking booking) {
         String phone = booking.getClient().getPhone();
         if (phone != null && !phone.isBlank()) {

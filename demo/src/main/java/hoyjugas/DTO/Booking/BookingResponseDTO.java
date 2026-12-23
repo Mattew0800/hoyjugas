@@ -36,6 +36,7 @@ public class BookingResponseDTO {
 
     private LocalDateTime cancelledAt;
     private String cancellationReason;
+    private String cancelledByName;
     private Boolean refunded;
 
     private String createdByName;

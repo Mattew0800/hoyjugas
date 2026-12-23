@@ -148,7 +148,6 @@ public class MpPaymentConfirmationService extends BaseBookingService {
         }
         BigDecimal transactionAmount = mpPayment.getTransactionAmount();
         BigDecimal alreadyPaid = paymentRepository.findTotalCobradoByBookingId(booking.getId());
-        // Doble pago: la reserva ya tenia plata cobrada y este pago la haria pasar del total
         boolean overpaid = alreadyPaid.signum() > 0
                 && alreadyPaid.add(transactionAmount).compareTo(booking.getTotalAmount()) > 0;
         PaymentType paymentType = overpaid
@@ -174,6 +173,7 @@ public class MpPaymentConfirmationService extends BaseBookingService {
                 booking.setBookingStatus(BookingStatus.CONFIRMADO);
                 booking.setCancelledAt(null);
                 booking.setCancellationReason(null);
+                booking.setCancelledBy(null);
                 PaymentStatus newPaymentStatus = calculatePaymentStatus(booking.getId(), booking.getTotalAmount());
                 booking.setPaymentStatus(newPaymentStatus);
                 bookingRepository.save(booking);
@@ -193,13 +193,11 @@ public class MpPaymentConfirmationService extends BaseBookingService {
         return true;
     }
 
-    // Devolucion total hecha desde el panel de MP (refunded). Los contracargos no se manejan: los resuelve el duenio desde MP.
-    // El pago queda REEMBOLSADO, con lo que sale de todas las sumas (que cuentan solo PAGADO) y de la lista de devoluciones pendientes.
     // La reserva NO se cancela: el complejo decide que hacer con el turno.
     private void processRefund(Payment mpPayment, Booking booking) {
         paymentRepository.findByTransactionId(String.valueOf(mpPayment.getId())).ifPresentOrElse(payment -> {
             if (payment.getStatus() == PaymentStatus.REEMBOLSADO) {
-                return; // webhook repetido
+                return;
             }
             boolean wasPendingRefund = payment.getType() == PaymentType.DEVOLUCION_PENDIENTE;
             payment.setStatus(PaymentStatus.REEMBOLSADO);
@@ -222,7 +220,6 @@ public class MpPaymentConfirmationService extends BaseBookingService {
 
     // Si el turno se reprogramo, lo pagado paso como credito interno al turno nuevo (y de ese al siguiente, si se
     // reprogramo de nuevo). Se descuenta lo devuelto en toda la cadena, sin tocar otros pagos que tenga cada turno.
-    // Aca el estado queda tal cual da la cuenta: los reprogramados los crea un empleado y el scheduler no los cancela.
     private void reverseTransferredCredit(Booking original, BigDecimal refundedAmount) {
         Booking replacement = bookingRepository.findFirstByRescheduledFromIdOrderByIdDesc(original.getId()).orElse(null);
         while (replacement != null) {
@@ -270,8 +267,6 @@ public class MpPaymentConfirmationService extends BaseBookingService {
                 payment.getTransactionId(), payment.getAmount(), booking.getBookingNumber());
     }
 
-    // Reactiva solo si se cancelo por falta de pago, el turno es futuro y el horario sigue libre.
-    // Toma el lock del espacio antes de chequear, para no pisarse con una reserva nueva en paralelo.
     private boolean canReactivate(Booking booking) {
         if (!CANCEL_REASON_PAYMENT_TIMEOUT.equals(booking.getCancellationReason())) {
             return false;
@@ -297,7 +292,7 @@ public class MpPaymentConfirmationService extends BaseBookingService {
         mpPaymentAuditRepository.findFirstByExternalReferenceOrderByCreatedAtDesc(externalRef).ifPresent(audit -> {
             String previousStatus = audit.getPaymentStatus();
             if (isRepeatedStatus(audit, mpPayment)) {
-                return; // webhook repetido sin cambios: no se guarda otra fila de historial
+                return;
             }
             audit.setPaymentId(mpPayment.getId() != null ? String.valueOf(mpPayment.getId()) : null);
             audit.setPaymentStatus(mpPayment.getStatus());
@@ -356,7 +351,7 @@ public class MpPaymentConfirmationService extends BaseBookingService {
             audit.setInstallments(mpPayment.getInstallments());
             mpPaymentAuditRepository.save(audit);
             if (repeated) {
-                return; // webhook repetido: se refrescan los datos pero no se agrega otra fila de historial
+                return;
             }
             MpPaymentStatusHistory history = buildHistory(
                     audit,

@@ -143,7 +143,7 @@ public class UserService {
     }
 
     public User validateStaffPin(String rawPin) {
-        return userRepository.findByRoleIn(List.of(Role.EMPLOYEE, Role.ADMIN)).stream()
+        return userRepository.findByRoleInAndEnabledTrue(List.of(Role.EMPLOYEE, Role.ADMIN)).stream()
                 .filter(e -> e.getPin() != null && passwordEncoder.matches(rawPin, e.getPin()))
                 .findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "PIN incorrecto"));

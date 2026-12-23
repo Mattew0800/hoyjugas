@@ -15,9 +15,7 @@ import java.time.LocalDateTime;
 @Table(
         name = "user_identity",
         uniqueConstraints = {
-                // la misma cuenta de google/facebook no puede estar vinculada a dos usuarios
                 @UniqueConstraint(name = "uk_identity_provider_subject", columnNames = {"provider", "provider_user_id"}),
-                // un usuario tiene como maximo una identidad por proveedor
                 @UniqueConstraint(name = "uk_identity_user_provider", columnNames = {"user_id", "provider"})
         }
 )
@@ -35,7 +33,6 @@ public class UserIdentity {
     @Column(name = "provider", nullable = false, length = 20)
     private AuthProvider provider;
 
-    // "sub" en google, "id" en facebook
     @Column(name = "provider_user_id", nullable = false, length = 100)
     private String providerUserId;
 

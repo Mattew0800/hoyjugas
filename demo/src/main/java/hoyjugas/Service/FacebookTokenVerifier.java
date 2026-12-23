@@ -59,7 +59,6 @@ public class FacebookTokenVerifier {
             );
         } catch (RestClientResponseException e) {
             log.warn("Facebook rechazó la consulta ({}): {}", e.getStatusCode(), e.getResponseBodyAsString());
-            // 5xx o 429: el problema es de Facebook, no del token de la persona
             if (e.getStatusCode().is5xxServerError() || e.getStatusCode().value() == 429) {
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                         "No pudimos comunicarnos con Facebook, intentá de nuevo");

@@ -218,12 +218,13 @@ public class RecurringBookingService extends BaseBookingService{
         booking.setBookingStatus(BookingStatus.CANCELADO);
         booking.setCancelledAt(LocalDateTime.now());
         booking.setCancellationReason(dto.getCancellationReason());
+        booking.setCancelledBy(employee);
         booking.setRefunded(false);
         bookingRepository.save(booking);
         recurring.setCancellationCount(recurring.getCancellationCount() + 1);
         boolean completedCycle = recurring.getCancellationCount() >= config.getMaxRecurringCancellations();
         if (completedCycle) {
-            cancelFutureBookings(recurring, dto.getCancellationReason());
+            cancelFutureBookings(recurring, dto.getCancellationReason(), employee);
             recurring.setCancelledBy(employee);
             recurring.setCancelledAt(LocalDateTime.now());
             recurring.setStatus(RecurringStatus.CANCELADO);
@@ -240,13 +241,14 @@ public class RecurringBookingService extends BaseBookingService{
     }
 
     @Transactional
-    public void cancelFutureBookings(RecurringBooking recurring, String motivo) {
+    public void cancelFutureBookings(RecurringBooking recurring, String motivo, User cancelledBy) {
         List<Booking> futuros = bookingRepository
                 .findFutureActiveByRecurringId(recurring.getId(), LocalDateTime.now(),BookingStatus.CANCELADO);
         futuros.forEach(b -> {
             b.setBookingStatus(BookingStatus.CANCELADO);
             b.setCancelledAt(LocalDateTime.now());
             b.setCancellationReason("Ciclo cancelado: " + motivo);
+            b.setCancelledBy(cancelledBy);
             b.setRefunded(false);
         });
         bookingRepository.saveAll(futuros);
@@ -266,10 +268,11 @@ public class RecurringBookingService extends BaseBookingService{
         if (recurring.getStatus().equals(RecurringStatus.CANCELADO)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El ciclo ya está cancelado");
         }
-        cancelFutureBookings(recurring, cancellationReason);
+        User cancelledBy = employee != null ? employee : requester;
+        cancelFutureBookings(recurring, cancellationReason, cancelledBy);
         recurring.setStatus(RecurringStatus.CANCELADO);
         recurring.setCancelledAt(LocalDateTime.now());
-        recurring.setCancelledBy(employee != null ? employee : requester);
+        recurring.setCancelledBy(cancelledBy);
         recurringBookingRepository.save(recurring);
     }
 

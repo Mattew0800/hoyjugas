@@ -30,10 +30,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.regex.Pattern;
 
-/**
- * PDF A4 de un listado. Pasa a horizontal solo cuando hay muchas columnas,
- * repite el encabezado en cada pagina y numera las paginas.
- */
 @Service
 @RequiredArgsConstructor
 public class PdfReportService {
@@ -101,7 +97,6 @@ public class PdfReportService {
         float[] weights = columnWeights(report);
         boolean[] rightAligned = numericColumns(report);
         Table table = new Table(UnitValue.createPercentArray(weights)).useAllAvailableWidth();
-        // Las celdas de encabezado se repiten solas en cada pagina
         for (int col = 0; col < columns; col++) {
             Cell header = new Cell()
                     .add(new Paragraph(report.headers().get(col)).setFont(bold).setFontSize(fontSize)
@@ -136,7 +131,6 @@ public class PdfReportService {
         return table;
     }
 
-    // El ancho de cada columna sigue el largo de su contenido (acotado), asi no se aprietan los textos largos
     private float[] columnWeights(ReportTable report) {
         int columns = report.headers().size();
         float[] weights = new float[columns];
@@ -151,7 +145,6 @@ public class PdfReportService {
         return weights;
     }
 
-    // Una columna se alinea a la derecha si todo su contenido son numeros o montos
     private boolean[] numericColumns(ReportTable report) {
         int columns = report.headers().size();
         boolean[] numeric = new boolean[columns];
