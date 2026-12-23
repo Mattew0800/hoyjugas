@@ -128,12 +128,12 @@ public class BookingController {
 //    }
 
     @PostMapping("/reschedule")
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasRole('EMPLOYEE')")
     public ResponseEntity<BookingResponseDTO> rescheduleBooking(@Valid @RequestBody RescheduleBookingRequestDTO dto) {
-        User employee = null;
-        if (dto.getEmployeePin() != null) {
-            employee = userService.validateStaffPin(dto.getEmployeePin());
+        if (dto.getEmployeePin() == null || dto.getEmployeePin().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El PIN es obligatorio");
         }
+        User employee = userService.validateStaffPin(dto.getEmployeePin());
         return ResponseEntity.ok(bookingService.rescheduleBooking(dto, employee));
     }
 

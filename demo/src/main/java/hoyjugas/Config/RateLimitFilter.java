@@ -11,11 +11,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Set;
 
-/**
- * Limites por IP para los endpoints publicos. Se registra en SecurityConfig DESPUES del CorsFilter,
- * asi la respuesta 429 lleva los headers CORS y el front puede leerla.
- * Los limites por email (login, forgot-password) estan en AuthController, porque necesitan el body.
- */
 public class RateLimitFilter extends OncePerRequestFilter {
 
     private static final Set<String> SOCIAL_PATHS = Set.of(
@@ -42,7 +37,6 @@ public class RateLimitFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain chain) throws ServletException, IOException {
-        // El preflight de CORS no cuenta
         if (!"OPTIONS".equalsIgnoreCase(request.getMethod())) {
             try {
                 apply(pathOf(request), ClientIp.of(request));

@@ -17,7 +17,6 @@ public abstract class BaseBookingService{
     // el scheduler cancela con GRACE minutos extra para no pisar un pago que se estaba procesando.
     public static final int PAYMENT_HOLD_MINUTES = 20;
     public static final int PAYMENT_GRACE_MINUTES = 2;
-    // Maximo de reservas web sin pagar al mismo tiempo por cliente (evita acaparar horarios)
     public static final int MAX_PENDING_WEB_BOOKINGS = 3;
     public static final String CANCEL_REASON_PAYMENT_TIMEOUT = "Pago no realizado en término";
     public static final String CANCEL_REASON_PAYMENT_ERROR = "Error al iniciar el pago";
@@ -153,7 +152,6 @@ public abstract class BaseBookingService{
         return BookingResponseDTO.fromEntity(booking, depositAmount, remainingAmount, createdByName, collectedByName);
     }
 
-    // Credito que pasa de un turno al que lo reemplaza cuando se reprograma
     protected static final String TRANSFER_PREFIX = "TRANSFER-FROM-";
 
     protected Payment buildTransferPayment(Booking original, Booking newBooking, BigDecimal amount, User employee) {

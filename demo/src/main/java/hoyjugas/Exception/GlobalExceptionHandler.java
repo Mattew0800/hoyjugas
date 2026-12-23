@@ -98,7 +98,6 @@ public class GlobalExceptionHandler {
                 .body("El turno fue modificado por otra operación al mismo tiempo, intentá de nuevo");
     }
 
-    // Lo lanza @PreAuthorize cuando el rol no alcanza. Sin este handler caia en el generico y salia como 500
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<String> handleAccessDenied(AccessDeniedException ex) {
         return ResponseEntity
