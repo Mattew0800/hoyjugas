@@ -107,8 +107,6 @@ public class MpPaymentConfirmationService extends BaseBookingService {
         if (processApprovedPayment(mpPayment, booking)) {
             updateAuditOnApproval(mpPayment);
         }
-        processApprovedPayment(mpPayment);
-        updateAuditOnApproval(mpPayment);
     }
 
     // Reserva a la que apunta el pago, o null si la referencia no es nuestra. Toma el lock del espacio, asi los webhooks
@@ -270,52 +268,6 @@ public class MpPaymentConfirmationService extends BaseBookingService {
         paymentRepository.save(payment);
         log.warn("DEVOLUCION MP sin pago previo: pago {} de ${} de la reserva {}. Se registra como devuelto, sin acreditarlo.",
                 payment.getTransactionId(), payment.getAmount(), booking.getBookingNumber());
-    }
-
-    // Reactiva solo si se cancelo por falta de pago, el turno es futuro y el horario sigue libre.
-    // Toma el lock del espacio antes de chequear, para no pisarse con una reserva nueva en paralelo.
-    private boolean canReactivate(Booking booking) {
-        if (!CANCEL_REASON_PAYMENT_TIMEOUT.equals(booking.getCancellationReason())) {
-            return false;
-        }
-        if (!booking.getStartDatetime().isAfter(LocalDateTime.now())) {
-            return false;
-        }
-        spaceRepository.findByIdForUpdate(booking.getSpace().getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Espacio no encontrado"));
-        return !bookingRepository.existsActiveBookingInSlot(
-                booking.getSpace().getId(),
-                booking.getStartDatetime(),
-                booking.getEndDatetime(),
-                booking.getId()
-        );
-    }
-
-    // Devolucion total hecha desde el panel de MP (refunded). Los contracargos no se manejan: los resuelve el duenio desde MP.
-    // El pago queda REEMBOLSADO, con lo que sale de todas las sumas (que cuentan solo PAGADO) y de la lista de devoluciones pendientes.
-    // La reserva NO se cancela: el complejo decide que hacer con el turno.
-    private void processRefund(Payment mpPayment) {
-        paymentRepository.findByTransactionId(String.valueOf(mpPayment.getId())).ifPresent(payment -> {
-            if (payment.getStatus() == PaymentStatus.REEMBOLSADO) {
-                return; // webhook repetido
-            }
-            boolean wasPendingRefund = payment.getType() == PaymentType.DEVOLUCION_PENDIENTE;
-            Booking booking = payment.getBooking();
-            payment.setStatus(PaymentStatus.REEMBOLSADO);
-            payment.setNotes("Devolución registrada por Mercado Pago el " + LocalDateTime.now());
-            paymentRepository.save(payment);
-            if (wasPendingRefund) {
-                log.info("DEVOLUCION CERRADA: pago MP {} de ${} de la reserva {} fue devuelto desde Mercado Pago.",
-                        payment.getTransactionId(), payment.getAmount(), booking.getBookingNumber());
-                return;
-            }
-            PaymentStatus recalculated = calculatePaymentStatus(booking.getId(), booking.getTotalAmount());
-            booking.setPaymentStatus(recalculated == PaymentStatus.NO_PAGADO ? PaymentStatus.REEMBOLSADO : recalculated);
-            bookingRepository.save(booking);
-            log.warn("DEVOLUCION MP: pago {} de ${} de la reserva {} (cliente {}, estado del turno {}). El pago se descontó; el turno NO se canceló, hay que decidir qué hacer con él.",
-                    payment.getTransactionId(), payment.getAmount(), booking.getBookingNumber(),
-                    booking.getClient().getId(), booking.getBookingStatus());
-        });
     }
 
     // Reactiva solo si se cancelo por falta de pago, el turno es futuro y el horario sigue libre.
