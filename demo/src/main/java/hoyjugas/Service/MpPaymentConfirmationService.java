@@ -173,7 +173,6 @@ public class MpPaymentConfirmationService extends BaseBookingService {
                 booking.setBookingStatus(BookingStatus.CONFIRMADO);
                 booking.setCancelledAt(null);
                 booking.setCancellationReason(null);
-                booking.setCancelledBy(null);
                 PaymentStatus newPaymentStatus = calculatePaymentStatus(booking.getId(), booking.getTotalAmount());
                 booking.setPaymentStatus(newPaymentStatus);
                 bookingRepository.save(booking);
@@ -268,7 +267,8 @@ public class MpPaymentConfirmationService extends BaseBookingService {
     }
 
     private boolean canReactivate(Booking booking) {
-        if (!CANCEL_REASON_PAYMENT_TIMEOUT.equals(booking.getCancellationReason())) {
+        if (booking.getCancelledBy() != null
+                || !CANCEL_REASON_PAYMENT_TIMEOUT.equals(booking.getCancellationReason())) {
             return false;
         }
         if (!booking.getStartDatetime().isAfter(LocalDateTime.now())) {

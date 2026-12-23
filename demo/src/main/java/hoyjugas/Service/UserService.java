@@ -143,10 +143,17 @@ public class UserService {
     }
 
     public User validateStaffPin(String rawPin) {
-        return userRepository.findByRoleInAndEnabledTrue(List.of(Role.EMPLOYEE, Role.ADMIN)).stream()
+        List<User> matches = userRepository.findByRoleInAndEnabledTrue(List.of(Role.EMPLOYEE, Role.ADMIN)).stream()
                 .filter(e -> e.getPin() != null && passwordEncoder.matches(rawPin, e.getPin()))
-                .findFirst()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "PIN incorrecto"));
+                .toList();
+        if (matches.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "PIN incorrecto");
+        }
+        if (matches.size() > 1) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Ese PIN lo tiene más de una persona, pedile a un administrador que lo cambie");
+        }
+        return matches.get(0);
     }
 
     public User getClientById(Long id) {
