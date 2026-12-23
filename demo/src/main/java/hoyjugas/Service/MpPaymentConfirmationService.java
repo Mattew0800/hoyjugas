@@ -173,6 +173,7 @@ public class MpPaymentConfirmationService extends BaseBookingService {
                 booking.setBookingStatus(BookingStatus.CONFIRMADO);
                 booking.setCancelledAt(null);
                 booking.setCancellationReason(null);
+                booking.setCancelledBy(null);
                 PaymentStatus newPaymentStatus = calculatePaymentStatus(booking.getId(), booking.getTotalAmount());
                 booking.setPaymentStatus(newPaymentStatus);
                 bookingRepository.save(booking);
