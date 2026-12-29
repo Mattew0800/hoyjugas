@@ -14,7 +14,6 @@ import {SpaceListModel} from '../../models/space-list-model';
 import { BookingService } from '../../../../services/BookingService/booking-service';
 import { ErrorHandlerService } from '../../../../services/ErrorHandlerService/error-handler.service';
 import { RecurringBookingService } from '../../../../services/RecurringBookingService/recurring-booking-service';
-
 import { InternalBookingRequestModel } from '../../models/internal-booking-request.model';
 import { RecurringBookingPreviewModel } from '../../models/recurring-booking-preview.model';
 import { RecurringBookingRequestModel } from '../../models/recurring-booking-request.model';
@@ -26,32 +25,23 @@ import { RecurringBookingRequestModel } from '../../models/recurring-booking-req
   templateUrl: './internal-booking-modal.html',
   styleUrl: './internal-booking-modal.scss'
 })
-export class InternalBookingModal implements OnInit{
+export class InternalBookingModal implements OnInit {
 
   @Input() selectedDate!: Date;
   @Input() initialSpaceId: number | null = null;
   @Input() initialStartTime: string | null = null;
 
   @Output() close = new EventEmitter<void>();
-
   @Output() bookingCreated = new EventEmitter<void>();
 
   form: FormGroup;
-
   errorMessage = '';
-
   loading = false;
-
   bookingType: 'single' | 'recurring' = 'single';
-
   paymentType: 'deposit' | 'full' = 'deposit';
-
   previewLoading = false;
-
   previewVisible = false;
-
   previewConfirmed = false;
-
   preview: RecurringBookingPreviewModel | null = null;
 
   clients: CustomerModel[] = [];
@@ -245,7 +235,6 @@ export class InternalBookingModal implements OnInit{
     }
 
     const date = this.formatDate(this.selectedDate);
-
     const datetime = `${date}T${this.initialStartTime}`;
 
     this.form.patchValue({
@@ -276,24 +265,23 @@ export class InternalBookingModal implements OnInit{
   ): void {
     this.bookingType = type;
     this.errorMessage = '';
+
+    if (
+      type === 'recurring' &&
+      this.form.get('paymentMethod')?.value === 'CUENTA_CORRIENTE'
+    ) {
+      this.form.get('paymentMethod')?.setValue('');
+    }
+
     this.previewVisible = false;
     this.previewConfirmed = false;
     this.preview = null;
 
-    const startDatetime =
-      this.form.get('startDatetime');
-
-    const startDate =
-      this.form.get('startDate');
-
-    const startTime =
-      this.form.get('startTime');
-
-    const intervalWeeks =
-      this.form.get('intervalWeeks');
-
-    const endDate =
-      this.form.get('endDate');
+    const startDatetime = this.form.get('startDatetime');
+    const startDate = this.form.get('startDate');
+    const startTime = this.form.get('startTime');
+    const intervalWeeks = this.form.get('intervalWeeks');
+    const endDate = this.form.get('endDate');
 
     if (type === 'single') {
       startDatetime?.setValidators([
@@ -361,6 +349,13 @@ export class InternalBookingModal implements OnInit{
     this.errorMessage = '';
     this.loading = true;
 
+    if (
+      this.form.get('paymentMethod')?.value === 'CUENTA_CORRIENTE'
+    ) {
+      this.createSingleBooking(null);
+      return;
+    }
+
     if (this.paymentType === 'deposit') {
       this.createSingleBooking(null);
       return;
@@ -379,11 +374,8 @@ export class InternalBookingModal implements OnInit{
   }
 
   private getSingleBookingPrice(): Observable<number> {
-    const spaceId =
-      this.form.get('spaceId')?.value;
-
-    const startDatetime =
-      this.form.get('startDatetime')?.value;
+    const spaceId = this.form.get('spaceId')?.value;
+    const startDatetime = this.form.get('startDatetime')?.value;
 
     if (!spaceId || !startDatetime) {
       throw new Error(
@@ -391,16 +383,14 @@ export class InternalBookingModal implements OnInit{
       );
     }
 
-    const date =
-      startDatetime.substring(0, 10);
+    const date = startDatetime.substring(0, 10);
 
     return this.bookingService
       .getAvailability(spaceId, date)
       .pipe(
         map(slots => {
           const slot = slots.find(
-            item =>
-              item.startDatetime === startDatetime
+            item => item.startDatetime === startDatetime
           );
 
           if (!slot) {
@@ -424,15 +414,21 @@ export class InternalBookingModal implements OnInit{
     depositAmount: number | null
   ): void {
     const formValue = this.form.value;
+    const accountBalance =
+      formValue.paymentMethod === 'CUENTA_CORRIENTE';
 
     const request: InternalBookingRequestModel = {
       clientId: formValue.clientId,
       spaceId: formValue.spaceId,
       startDatetime: formValue.startDatetime,
-      paymentMethod: formValue.paymentMethod,
-      depositAmount,
-      transactionId:
-        formValue.transactionId || null,
+      paymentMethod: accountBalance
+        ? null
+        : formValue.paymentMethod,
+      accountBalance,
+      depositAmount: accountBalance ? null : depositAmount,
+      transactionId: accountBalance
+        ? null
+        : formValue.transactionId || null,
       employeePin: formValue.employeePin,
       termsAccepted: formValue.termsAccepted
     };
@@ -628,7 +624,8 @@ export class InternalBookingModal implements OnInit{
       ![
         'EFECTIVO',
         'TRANSFERENCIA',
-        'MERCADOPAGO'
+        'MERCADOPAGO',
+        'CUENTA_CORRIENTE'
       ].includes(paymentMethod)
     ) {
       this.errorMessage =
@@ -812,7 +809,6 @@ export class InternalBookingModal implements OnInit{
     );
   }
 
-
   private validateFields(
     fields: string[]
   ): boolean {
@@ -832,8 +828,7 @@ export class InternalBookingModal implements OnInit{
     };
 
     for (const field of fields) {
-      const control =
-        this.form.get(field);
+      const control = this.form.get(field);
 
       control?.markAsTouched();
       control?.updateValueAndValidity();

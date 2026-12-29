@@ -35,7 +35,7 @@ describe('SalesScreen', () => {
 
     saleService = jasmine.createSpyObj<SaleService>(
       'SaleService',
-      ['createSale']
+      ['createSale', 'getAllSales']
     );
 
     errorHandler = jasmine.createSpyObj<ErrorHandlerService>(
@@ -53,6 +53,16 @@ describe('SalesScreen', () => {
     );
 
     userService.getClients.and.returnValue(of([]));
+
+    saleService.getAllSales.and.returnValue(
+      of({
+        sales: [],
+        totalAmount: 0,
+        totalElements: 0,
+        totalPages: 0,
+        currentPage: 0
+      })
+    );
 
     errorHandler.getMessage.and.returnValue(
       'Error al registrar la venta.'

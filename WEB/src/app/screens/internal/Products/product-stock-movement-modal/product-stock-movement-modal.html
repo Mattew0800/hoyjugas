@@ -1,0 +1,128 @@
+
+<div class="stock-modal-overlay">
+  <div class="stock-modal">
+
+    <div class="stock-modal-header">
+      <div>
+        <h2>Registrar movimiento de stock</h2>
+        <p>{{ product.name }}</p>
+      </div>
+
+      <button
+        type="button"
+        (click)="closeModal()"
+        [disabled]="saving">
+        ✕
+      </button>
+    </div>
+
+    <div class="stock-modal-body">
+
+      <div class="stock-current">
+        <span>Stock actual</span>
+        <strong>{{ product.stock }}</strong>
+      </div>
+
+      <div class="stock-form-group">
+        <label for="stock-type">Tipo de movimiento</label>
+
+        <select
+          id="stock-type"
+          [(ngModel)]="form.type"
+          [disabled]="saving">
+
+          <option value="INGRESO">Ingreso</option>
+          <option value="EGRESO">Egreso</option>
+          <option value="AJUSTE">Ajuste de stock</option>
+        </select>
+      </div>
+
+      <div class="stock-form-group">
+        <label for="stock-quantity">
+          {{ form.type === 'AJUSTE' ? 'Stock final' : 'Cantidad' }}
+        </label>
+
+        <input
+          id="stock-quantity"
+          type="number"
+          min="1"
+          step="1"
+          [(ngModel)]="form.quantity"
+          placeholder="Ingresá una cantidad"
+          [disabled]="saving">
+      </div>
+
+      @if (resultingStock !== null) {
+        <div class="stock-preview">
+          <span>Stock resultante</span>
+          <strong>{{ resultingStock }}</strong>
+        </div>
+      }
+
+      @if (form.type === 'AJUSTE') {
+        <p class="stock-info">
+          El ajuste establece directamente el stock final indicado.
+        </p>
+      }
+
+      <div class="stock-form-group">
+        <label for="stock-reason">Motivo</label>
+
+        <textarea
+          id="stock-reason"
+          rows="3"
+          maxlength="250"
+          [(ngModel)]="form.reason"
+          placeholder="Explicá el motivo del movimiento"
+          [disabled]="saving">
+        </textarea>
+      </div>
+
+      <div class="stock-form-group">
+        <label for="stock-pin">PIN de empleado</label>
+
+        <input
+          id="stock-pin"
+          type="password"
+          inputmode="numeric"
+          [(ngModel)]="form.employeePin"
+          placeholder="Ingresá tu PIN"
+          [disabled]="saving">
+      </div>
+
+      @if (
+        form.type === 'EGRESO' &&
+        resultingStock !== null &&
+        resultingStock < 0
+        ) {
+        <p class="stock-error">
+          No hay suficiente stock para realizar este egreso.
+        </p>
+      }
+
+      @if (errorMessage) {
+        <p class="stock-error">{{ errorMessage }}</p>
+      }
+
+    </div>
+
+    <div class="stock-modal-footer">
+      <button
+        type="button"
+        class="stock-cancel-button"
+        (click)="closeModal()"
+        [disabled]="saving">
+        Cancelar
+      </button>
+
+      <button
+        type="button"
+        class="stock-save-button"
+        (click)="save()"
+        [disabled]="saving">
+        {{ saving ? 'Registrando...' : 'Registrar movimiento' }}
+      </button>
+    </div>
+
+  </div>
+</div>

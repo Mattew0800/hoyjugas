@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 
 import { InventoryItemModel } from '../../models/inventory.model';
 import { InventoryService } from '../../../../services/InventoryService/inventory-service';
+import { RoleService } from '../../../../services/RoleService/role-service';
 import { ErrorHandlerService } from '../../../../services/ErrorHandlerService/error-handler.service';
 
 import { InventoryModal } from '../inventory-modal/inventory-modal';
@@ -46,15 +47,27 @@ export class InventoryScreen implements OnInit {
   showHistoryModal = false;
   selectedHistoryItem: InventoryItemModel | null = null;
 
+  loadingMovementItem = false;
+
+  private movementItemRequestId = 0;
   private inventoryRequestId = 0;
 
   constructor(
     private inventoryService: InventoryService,
-    private errorHandler: ErrorHandlerService
+    private errorHandler: ErrorHandlerService,
+    private roleService: RoleService
   ) {}
 
   ngOnInit(): void {
     this.loadInventory();
+  }
+
+  get isAdmin(): boolean {
+    return this.roleService.isAdmin();
+  }
+
+  get isEmployee(): boolean {
+    return this.roleService.isEmployee();
   }
 
   loadInventory(): void {
@@ -63,7 +76,11 @@ export class InventoryScreen implements OnInit {
     this.loading = true;
     this.errorMessage = '';
 
-    this.inventoryService.getAllItems().subscribe({
+    const request$ = this.isAdmin
+      ? this.inventoryService.getAllItems()
+      : this.inventoryService.getActiveItems();
+
+    request$.subscribe({
       next: response => {
         if (requestId !== this.inventoryRequestId) {
           return;
@@ -112,6 +129,10 @@ export class InventoryScreen implements OnInit {
   }
 
   toggleItemStatus(item: InventoryItemModel): void {
+    if (!this.isAdmin) {
+      return;
+    }
+
     const action = item.isActive ? 'desactivar' : 'activar';
 
     if (!confirm(`¿Querés ${action} "${item.name}"?`)) {
@@ -127,11 +148,19 @@ export class InventoryScreen implements OnInit {
   }
 
   openCreateModal(): void {
+    if (!this.isAdmin) {
+      return;
+    }
+
     this.selectedItem = null;
     this.showModal = true;
   }
 
   openEditModal(item: InventoryItemModel): void {
+    if (!this.isAdmin) {
+      return;
+    }
+
     this.selectedItem = item;
     this.showModal = true;
   }
@@ -146,8 +175,35 @@ export class InventoryScreen implements OnInit {
   }
 
   openMovementModal(item: InventoryItemModel): void {
-    this.selectedMovementItem = item;
-    this.showMovementModal = true;
+    if (this.loadingMovementItem) {
+      return;
+    }
+
+    const requestId = ++this.movementItemRequestId;
+
+    this.loadingMovementItem = true;
+    this.errorMessage = '';
+    this.selectedMovementItem = null;
+
+    this.inventoryService.getItemById(item.id).subscribe({
+      next: response => {
+        if (requestId !== this.movementItemRequestId) {
+          return;
+        }
+
+        this.selectedMovementItem = response;
+        this.showMovementModal = true;
+        this.loadingMovementItem = false;
+      },
+      error: error => {
+        if (requestId !== this.movementItemRequestId) {
+          return;
+        }
+
+        this.errorMessage = this.errorHandler.getMessage(error);
+        this.loadingMovementItem = false;
+      }
+    });
   }
 
   onMovementModalClose(saved: boolean): void {

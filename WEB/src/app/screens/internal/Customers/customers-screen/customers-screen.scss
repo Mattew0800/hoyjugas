@@ -296,7 +296,6 @@
   cursor: not-allowed;
 }
 
-/* Modal de detalle */
 
 .customer-detail-overlay {
   position: fixed;
@@ -459,7 +458,6 @@
   word-break: break-word;
 }
 
-/* Observaciones */
 
 .customer-observations {
   margin-top: 22px;
@@ -499,7 +497,6 @@
   font-size: 13px;
 }
 
-/* Historial de reservas recurrentes */
 
 .customer-recurring-history {
   margin-top: 24px;
@@ -687,7 +684,6 @@
   cursor: not-allowed;
 }
 
-/* Pie del modal */
 
 .customer-detail-footer {
   display: flex;
@@ -714,7 +710,52 @@
   background: rgba(206, 167, 100, .14);
 }
 
-/* Responsive */
+
+.promote-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 13px;
+  border: 1px solid rgba(206, 167, 100, .35);
+  border-radius: 8px;
+  background: linear-gradient(
+      135deg,
+      rgba(206, 167, 100, .16),
+      rgba(206, 167, 100, .07)
+  );
+  color: #CEA764;
+  font-family: Roboto, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .2s, border-color .2s, transform .2s;
+}
+
+.promote-button:hover:not(:disabled) {
+  border-color: rgba(206, 167, 100, .65);
+  background: rgba(206, 167, 100, .2);
+  transform: translateY(-1px);
+}
+
+.promote-button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.promote-button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.promote-button:focus-visible {
+  outline: 2px solid #CEA764;
+  outline-offset: 3px;
+}
+
+
 
 @media (max-width: 900px) {
   .customers-page {

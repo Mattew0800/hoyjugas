@@ -1,3 +1,4 @@
+
 <app-internal-side-bar></app-internal-side-bar>
 
 <div class="customers-container">
@@ -44,7 +45,7 @@
 
     <div
       class="customers-card"
-      [class.with-actions]="isAdmin && statusFilter !== 'all'">
+      [class.with-actions]="isAdmin">
 
       <div class="table-header">
         <div>CLIENTE</div>
@@ -52,8 +53,8 @@
         <div class="phone-column">TELÉFONO</div>
         <div class="dni-column">DNI</div>
 
-        @if (isAdmin && statusFilter !== 'all') {
-          <div class="action-column">ACCIÓN</div>
+        @if (isAdmin) {
+          <div class="action-column">ACCIONES</div>
         }
       </div>
 
@@ -98,71 +99,87 @@
               {{ customer.dni || '-' }}
             </div>
 
-            @if (isAdmin && statusFilter !== 'all') {
+            @if (isAdmin) {
               <div class="customer-action action-column">
-                @if (statusFilter === 'active') {
-                  @if (
-                    confirmingAction === 'desactivate' &&
-                    confirmingCustomerId === customer.id
-                    ) {
-                    <div class="confirmation-container">
-                      <span>¿Dar de baja?</span>
 
+                @if (statusFilter !== 'all') {
+                  @if (statusFilter === 'active') {
+                    @if (
+                      confirmingAction === 'desactivate' &&
+                      confirmingCustomerId === customer.id
+                      ) {
+                      <div class="confirmation-container">
+                        <span>¿Dar de baja?</span>
+
+                        <button
+                          type="button"
+                          class="confirm-button"
+                          (click)="executeAction()"
+                          [disabled]="processingAction">
+                          {{ processingAction ? 'Procesando...' : 'Sí' }}
+                        </button>
+
+                        <button
+                          type="button"
+                          class="cancel-button"
+                          (click)="cancelAction()"
+                          [disabled]="processingAction">
+                          No
+                        </button>
+                      </div>
+                    } @else {
                       <button
                         type="button"
-                        class="confirm-button"
-                        (click)="executeAction()"
-                        [disabled]="processingAction">
-                        {{ processingAction ? 'Procesando...' : 'Sí' }}
+                        class="desactivate-button"
+                        (click)="confirmAction('desactivate', customer.id)">
+                        Dar de baja
                       </button>
-
-                      <button
-                        type="button"
-                        class="cancel-button"
-                        (click)="cancelAction()"
-                        [disabled]="processingAction">
-                        No
-                      </button>
-                    </div>
+                    }
                   } @else {
-                    <button
-                      type="button"
-                      class="desactivate-button"
-                      (click)="confirmAction('desactivate', customer.id)">
-                      Dar de baja
-                    </button>
-                  }
-                } @else {
-                  @if (
-                    confirmingAction === 'activate' &&
-                    confirmingCustomerId === customer.id
-                    ) {
-                    <div class="confirmation-container">
-                      <span>¿Dar de alta?</span>
+                    @if (
+                      confirmingAction === 'activate' &&
+                      confirmingCustomerId === customer.id
+                      ) {
+                      <div class="confirmation-container">
+                        <span>¿Dar de alta?</span>
 
+                        <button
+                          type="button"
+                          class="confirm-button"
+                          (click)="executeAction()">
+                          Sí
+                        </button>
+
+                        <button
+                          type="button"
+                          class="cancel-button"
+                          (click)="cancelAction()">
+                          No
+                        </button>
+                      </div>
+                    } @else {
                       <button
                         type="button"
-                        class="confirm-button"
-                        (click)="executeAction()">
-                        Sí
+                        class="activate-button"
+                        (click)="confirmAction('activate', customer.id)">
+                        Dar de alta
                       </button>
-
-                      <button
-                        type="button"
-                        class="cancel-button"
-                        (click)="cancelAction()">
-                        No
-                      </button>
-                    </div>
-                  } @else {
-                    <button
-                      type="button"
-                      class="activate-button"
-                      (click)="confirmAction('activate', customer.id)">
-                      Dar de alta
-                    </button>
+                    }
                   }
                 }
+
+                <button
+                  type="button"
+                  class="promote-button"
+                  (click)="promoteCustomer(customer)"
+                  [disabled]="promotingCustomerId !== null">
+
+                  {{ promotingCustomerId === customer.id
+                  ? 'Promoviendo...'
+                  : 'Promover a empleado' }}
+
+                </button>
+
               </div>
             }
           </div>
@@ -311,7 +328,7 @@
                           </span>
 
                           <span>
-                              Frecuencia: cada {{ booking.intervalWeeks }} semana(s)
+                            Frecuencia: cada {{ booking.intervalWeeks }} semana(s)
                           </span>
                         </div>
 
@@ -319,7 +336,7 @@
                           class="recurring-history-status"
                           [class.status-active]="booking.status === 'ACTIVO'"
                           [class.status-cancelled]="booking.status === 'CANCELADO'">
-                            {{ booking.status }}
+                          {{ booking.status }}
                         </span>
                       </div>
                     }

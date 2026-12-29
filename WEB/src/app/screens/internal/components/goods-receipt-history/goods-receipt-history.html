@@ -1,0 +1,234 @@
+<section class="receipt-history">
+
+  <header class="history-header">
+    <div>
+      <h2>Historial de ingresos</h2>
+      <p>Consultá los ingresos de mercadería registrados.</p>
+    </div>
+  </header>
+
+  @if (errorMessage) {
+    <div class="history-error" role="alert">
+      {{ errorMessage }}
+    </div>
+  }
+
+  <div class="history-filters">
+
+    <div class="filter-field">
+      <label for="receipt-filter-supplier">Proveedor</label>
+
+      <select
+        id="receipt-filter-supplier"
+        [(ngModel)]="selectedSupplierId">
+
+        <option [ngValue]="null">Todos los proveedores</option>
+
+        @for (supplier of suppliers; track supplier.id) {
+          <option [ngValue]="supplier.id">
+            {{ supplier.name }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="receipt-date-from">Desde</label>
+      <input
+        id="receipt-date-from"
+        type="date"
+        [(ngModel)]="dateFrom">
+    </div>
+
+    <div class="filter-field">
+      <label for="receipt-date-to">Hasta</label>
+      <input
+        id="receipt-date-to"
+        type="date"
+        [(ngModel)]="dateTo">
+    </div>
+
+    <div class="filter-actions">
+      <button type="button" (click)="search()">
+        Buscar
+      </button>
+
+      <button type="button" class="clear-button" (click)="clearFilters()">
+        Limpiar
+      </button>
+    </div>
+
+  </div>
+
+  <div class="history-summary">
+    {{ totalElements }} ingresos registrados
+  </div>
+
+  @if (loading) {
+
+    <div class="history-empty">
+      Cargando ingresos...
+    </div>
+
+  } @else if (receipts.length === 0) {
+
+    <div class="history-empty">
+      No se encontraron ingresos de mercadería.
+    </div>
+
+  } @else {
+
+    <div class="history-table-container">
+      <table>
+        <thead>
+        <tr>
+          <th>Número</th>
+          <th>Fecha</th>
+          <th>Proveedor</th>
+          <th>Comprobante</th>
+          <th>Medio de pago</th>
+          <th>Total</th>
+          <th>Registrado por</th>
+          <th>Acciones</th>
+        </tr>
+        </thead>
+
+        <tbody>
+          @for (receipt of receipts; track receipt.id) {
+            <tr>
+              <td>{{ receipt.movementNumber }}</td>
+
+              <td>
+                {{ receipt.date | date:'dd/MM/yyyy HH:mm' }}
+              </td>
+
+              <td>{{ receipt.supplierName }}</td>
+
+              <td>{{ receipt.voucher || '—' }}</td>
+
+              <td>
+                {{ getPaymentMethodLabel(receipt.paymentMethod) }}
+              </td>
+
+              <td class="amount">
+                {{ receipt.totalAmount | currency:'ARS':'symbol':'1.2-2' }}
+              </td>
+
+              <td>{{ receipt.registeredByName }}</td>
+
+              <td>
+                <button
+                  type="button"
+                  class="detail-button"
+                  (click)="openDetail(receipt)">
+                  Ver detalle
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="history-pagination">
+      <span>
+        Página {{ currentPage + 1 }} de {{ totalPages }}
+      </span>
+
+      <div>
+        <button
+          type="button"
+          [disabled]="currentPage === 0 || loading"
+          (click)="previousPage()">
+          Anterior
+        </button>
+
+        <button
+          type="button"
+          [disabled]="currentPage + 1 >= totalPages || loading"
+          (click)="nextPage()">
+          Siguiente
+        </button>
+      </div>
+    </div>
+  }
+
+</section>
+
+@if (loadingDetail) {
+  <div class="detail-overlay">
+    <div class="detail-modal">
+      Cargando detalle...
+    </div>
+  </div>
+}
+
+@if (selectedReceipt; as receipt) {
+  <div class="detail-overlay" (click)="closeDetail()">
+
+    <section
+      class="detail-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="receipt-detail-title"
+      (click)="$event.stopPropagation()">
+
+      <header>
+        <div>
+          <h2 id="receipt-detail-title">Detalle del ingreso</h2>
+          <p>{{ receipt.movementNumber }}</p>
+        </div>
+
+        <button type="button" (click)="closeDetail()">✕</button>
+      </header>
+
+      <div class="detail-information">
+        <p><strong>Proveedor:</strong> {{ receipt.supplierName }}</p>
+        <p><strong>Fecha:</strong> {{ receipt.date | date:'dd/MM/yyyy HH:mm' }}</p>
+        <p><strong>Comprobante:</strong> {{ receipt.voucher || '—' }}</p>
+        <p><strong>Medio de pago:</strong> {{ getPaymentMethodLabel(receipt.paymentMethod) }}</p>
+        <p><strong>Registrado por:</strong> {{ receipt.registeredByName }}</p>
+
+        @if (receipt.notes) {
+          <p><strong>Observaciones:</strong> {{ receipt.notes }}</p>
+        }
+      </div>
+
+      <h3>Productos ingresados</h3>
+
+      <div class="detail-items">
+        <table>
+          <thead>
+          <tr>
+            <th>Producto</th>
+            <th>Código</th>
+            <th>Cantidad</th>
+            <th>Costo unitario</th>
+            <th>Subtotal</th>
+          </tr>
+          </thead>
+
+          <tbody>
+            @for (item of receipt.items; track item.id) {
+              <tr>
+                <td>{{ item.productName }}</td>
+                <td>{{ item.productCode }}</td>
+                <td>{{ item.quantity }}</td>
+                <td>{{ item.unitCost | currency:'ARS':'symbol':'1.2-2' }}</td>
+                <td>{{ item.subtotal | currency:'ARS':'symbol':'1.2-2' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <footer>
+        <span>Total del ingreso</span>
+        <strong>
+          {{ receipt.totalAmount | currency:'ARS':'symbol':'1.2-2' }}
+        </strong>
+      </footer>
+
+    </section>
+  </div>
+}

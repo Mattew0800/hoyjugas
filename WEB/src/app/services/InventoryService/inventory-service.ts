@@ -77,4 +77,19 @@ export class InventoryService {
       { withCredentials: true }
     );
   }
+
+  getItemById(id: number): Observable<InventoryItemModel> {
+    return this.http.post<InventoryItemModel>(
+      `${this.inventoryApiUrl}/get`,
+      { id },
+      { withCredentials: true }
+    );
+  }
+
+  getActiveItems(): Observable<InventoryItemModel[]> {
+    return this.http.get<InventoryItemModel[]>(
+      `${this.inventoryApiUrl}/list-active`,
+      { withCredentials: true }
+    );
+  }
 }

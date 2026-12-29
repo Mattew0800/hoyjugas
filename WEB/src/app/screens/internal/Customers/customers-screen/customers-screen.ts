@@ -61,6 +61,8 @@ export class CustomersScreen implements OnInit, OnDestroy {
   historySize = 10;
   historyTotalPages = 0;
 
+  promotingCustomerId: number | null = null;
+
   private customersSubscription?: Subscription;
   private customerDetailSubscription?: Subscription;
   private recurringHistorySubscription?: Subscription;
@@ -373,6 +375,30 @@ export class CustomersScreen implements OnInit, OnDestroy {
       error: error => {
         this.processingAction = false;
         this.cancelAction();
+        this.errorMessage = this.errorHandler.getMessage(error);
+      }
+    });
+  }
+
+  promoteCustomer(customer: CustomerModel): void {
+    if (!this.isAdmin || this.promotingCustomerId !== null) {
+      return;
+    }
+
+    if (!confirm(`¿Querés convertir a "${customer.name}" en empleado?`)) {
+      return;
+    }
+
+    this.errorMessage = null;
+    this.promotingCustomerId = customer.id;
+
+    this.userService.promoteToEmployee(customer.email).subscribe({
+      next: () => {
+        this.promotingCustomerId = null;
+        this.loadCustomers();
+      },
+      error: error => {
+        this.promotingCustomerId = null;
         this.errorMessage = this.errorHandler.getMessage(error);
       }
     });

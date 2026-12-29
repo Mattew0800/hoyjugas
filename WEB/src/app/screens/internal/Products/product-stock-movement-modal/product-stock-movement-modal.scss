@@ -1,0 +1,139 @@
+
+.stock-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.stock-modal {
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 14px;
+  color: #222;
+}
+
+.stock-modal-header,
+.stock-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px;
+  border-bottom: 1px solid #e8e8e8;
+}
+
+.stock-modal-header h2 {
+  margin: 0 0 5px;
+  font-size: 20px;
+}
+
+.stock-modal-header p {
+  margin: 0;
+  color: #777;
+}
+
+.stock-modal-header button {
+  border: none;
+  background: transparent;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.stock-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+}
+
+.stock-current,
+.stock-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px;
+  background: #f4f5f7;
+  border-radius: 8px;
+}
+
+.stock-current strong,
+.stock-preview strong {
+  font-size: 22px;
+}
+
+.stock-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.stock-form-group label {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.stock-form-group input,
+.stock-form-group select,
+.stock-form-group textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px;
+  border: 1px solid #d5d5d5;
+  border-radius: 7px;
+  font: inherit;
+}
+
+.stock-form-group textarea {
+  resize: vertical;
+}
+
+.stock-info {
+  margin: 0;
+  color: #666;
+  font-size: 13px;
+}
+
+.stock-error {
+  margin: 0;
+  padding: 10px;
+  color: #b42318;
+  background: #fef3f2;
+  border-radius: 7px;
+  font-size: 13px;
+}
+
+.stock-modal-footer {
+  border-top: 1px solid #e8e8e8;
+  border-bottom: none;
+  gap: 10px;
+}
+
+.stock-modal-footer button {
+  padding: 11px 16px;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.stock-cancel-button {
+  background: #eee;
+  color: #333;
+}
+
+.stock-save-button {
+  background: #222;
+  color: #fff;
+}
+
+.stock-modal-footer button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

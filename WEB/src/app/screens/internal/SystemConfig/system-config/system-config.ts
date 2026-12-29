@@ -1,3 +1,4 @@
+
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
@@ -71,6 +72,8 @@ export class SystemConfigScreen implements OnInit {
   confirmingScheduleId: number | null = null;
   processingScheduleDelete = false;
 
+  isCreatingConfig = false;
+
   readonly dayTypes = [
     { value: 'LUNES', label: 'Lunes' },
     { value: 'MARTES', label: 'Martes' },
@@ -100,20 +103,31 @@ export class SystemConfigScreen implements OnInit {
     this.loading = true;
     this.errorMessage = '';
 
-    this.systemConfigService
-      .getConfig()
-      .subscribe({
-        next: config => {
-          this.config = config;
+    this.systemConfigService.getConfig().subscribe({
+      next: config => {
+        this.config = config;
+        this.configLoaded = true;
+        this.isCreatingConfig = false;
+        this.loading = false;
+      },
+      error: error => {
+        this.loading = false;
+
+        if (
+          error.status === 500 &&
+          (
+            error.error === 'Configuración no encontrada' ||
+            error.error?.message === 'Configuración no encontrada'
+          )
+        ) {
+          this.isCreatingConfig = true;
           this.configLoaded = true;
-          this.loading = false;
-        },
-        error: error => {
-          this.loading = false;
-          this.errorMessage =
-            this.errorHandler.getMessage(error);
+          return;
         }
-      });
+
+        this.errorMessage = this.errorHandler.getMessage(error);
+      }
+    });
   }
 
   loadComplexSchedules(): void {
@@ -144,21 +158,23 @@ export class SystemConfigScreen implements OnInit {
     this.errorMessage = '';
     this.successMessage = '';
 
-    this.systemConfigService
-      .updateConfig(this.config)
-      .subscribe({
-        next: config => {
-          this.config = config;
-          this.saving = false;
-          this.successMessage =
-            'Configuración guardada correctamente.';
-        },
-        error: error => {
-          this.saving = false;
-          this.errorMessage =
-            this.errorHandler.getMessage(error);
-        }
-      });
+    const request$ = this.isCreatingConfig
+      ? this.systemConfigService.createConfig(this.config)
+      : this.systemConfigService.updateConfig(this.config);
+
+    request$.subscribe({
+      next: config => {
+        this.config = config;
+        this.isCreatingConfig = false;
+        this.configLoaded = true;
+        this.saving = false;
+        this.successMessage = 'Configuración guardada correctamente.';
+      },
+      error: error => {
+        this.saving = false;
+        this.errorMessage = this.errorHandler.getMessage(error);
+      }
+    });
   }
 
   validateConfig(): boolean {

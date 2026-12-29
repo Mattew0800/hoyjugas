@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { getTicketApiUrl } from '../../config/api.config';
 
 @Injectable({
   providedIn: 'root'
@@ -8,7 +9,7 @@ import { Observable } from 'rxjs';
 export class ReceiptService {
 
   private readonly receiptApiUrl =
-    `http://${window.location.hostname}:8080/hoyjugas/tickets`;
+    getTicketApiUrl();
 
   constructor(private http: HttpClient) {}
 
