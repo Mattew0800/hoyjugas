@@ -29,7 +29,7 @@
               class="day"
               [class.selected]="isSelected(cell.day)"
               [class.past]="isPast(cell.day)"
-              [disabled]="isPast(cell.day)"
+              [disabled]="isPast(cell.day) || !cell.hasSlots"
               (click)="selectDay(cell.day)">
               {{ cell.day }}
               @if (cell.hasSlots && !isPast(cell.day)) {
@@ -46,7 +46,7 @@
         class="btn-primary"
         [disabled]="!selectedDay"
         (click)="confirm()">
-        Confirmar Fecha
+        <span>Confirmar Fecha</span>
       </button>
     </div>
   </div>

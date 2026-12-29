@@ -139,6 +139,10 @@
   border-color: #CEA764;
 }
 
+.date-card.more-selected {
+  border: 1px dashed #000000;
+}
+
 .date-card.active .date-month,
 .date-card.active .date-status {
   color: #4A3A1C;

@@ -22,6 +22,7 @@ public class UserDetailDTO extends UserResponseDTO {
         dto.setPhone(user.getPhone());
         dto.setDni(user.getDni());
         dto.setRole(user.getRole());
+        dto.setProfileComplete(user.isProfileComplete());
         dto.setObservations(observations);
         return dto;
     }

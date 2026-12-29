@@ -219,6 +219,7 @@ public class TicketService {
         BigDecimal totalCollected = payments.stream()
                 .filter(p -> p.getStatus() == PaymentStatus.PAGADO)
                 .filter(p -> p.getType() != PaymentType.DEVOLUCION)
+                .filter(p -> p.getType() != PaymentType.DEVOLUCION_PENDIENTE)
                 .map(Payment::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         document.add(new Paragraph("Total abonado: $" + formatAmount(totalCollected))

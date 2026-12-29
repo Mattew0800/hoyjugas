@@ -1,5 +1,6 @@
 package hoyjugas.Config;
 
+import hoyjugas.Service.RateLimitService;
 import hoyjugas.Service.UserService;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,6 +18,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.filter.CorsFilter;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import javax.crypto.SecretKey;
@@ -55,7 +57,8 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthFilter jwtAuthFilter)
+    public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthFilter jwtAuthFilter,
+                                           RateLimitService rateLimitService)
             throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
@@ -71,7 +74,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/auth/login",
-                                "/auth/register",                                
+                                "/auth/register",
+                                "/auth/google",
+                                "/auth/facebook",
+                                "/auth/facebook/complete",                                
                                 "/auth/forgot-password",
                                 "/auth/reset-password",
                                 "/bookings/schedule",
@@ -80,8 +86,10 @@ public class SecurityConfig {
                                 "/bookings/spaces-card",
                                 "/bookings/space-card",
                                 "/bookings/availability",
+                                "/bookings/get-terms",
                                 "/bookings/availability-next-30-days",
                                 "/bookings/get-deposit-value",
+                                "/bookings/is-on-vacation",
                                 "/webhooks/mp",
                                 "/bookings/availability-next-30-days",
                                 "/user/me"
@@ -93,6 +101,8 @@ public class SecurityConfig {
                 );
 
         http.addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+        // Despues del CorsFilter para que el 429 salga con los headers CORS
+        http.addFilterAfter(new RateLimitFilter(rateLimitService), CorsFilter.class);
         return http.build();
     }
 
@@ -121,7 +131,8 @@ public class SecurityConfig {
         ));
         configuration.setExposedHeaders(List.of(
                 "Authorization",
-                "Set-Cookie"
+                "Set-Cookie",
+                "Retry-After"
         ));
         configuration.setAllowCredentials(true);
         configuration.setMaxAge(3600L);

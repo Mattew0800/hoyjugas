@@ -47,9 +47,6 @@ public class SupplierService {
         if (supplierRepository.existsByCuit(dto.getCuit())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe un proveedor con ese CUIT");
         }
-        if(supplierRepository.existsByAccountNumber(dto.getSupplierNumber())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe un proveedor con ese numero de cuenta");
-        }
         Category category = categoryRepository.findById(dto.getCategoryId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Rubro no encontrado"));
         Supplier supplier = new Supplier();
         mapDtoToEntity(dto, supplier, category);
@@ -64,9 +61,6 @@ public class SupplierService {
         }
         if (supplierRepository.existsByCuitAndIdNot(dto.getCuit(), id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe un proveedor con ese CUIT");
-        }
-        if(supplierRepository.existsByAccountNumber(dto.getSupplierNumber())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe un proveedor con ese numero de cuenta");
         }
         Category category = categoryRepository.findById(dto.getCategoryId())
                 .orElseThrow(() -> new ResponseStatusException(

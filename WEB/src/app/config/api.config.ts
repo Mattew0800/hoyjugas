@@ -21,6 +21,10 @@ export function getUserApiUrl(): string {
   return `${getApiBaseUrl()}/user`;
 }
 
+export function getAccountBalanceApiUrl(): string {
+  return `${getApiBaseUrl()}/account-balance`;
+}
+
 export function getBookingApiUrl(): string {
   return `${getApiBaseUrl()}/bookings`;
 }
@@ -79,10 +83,6 @@ export function getCashMovementApiUrl(): string {
 
 export function getExcelApiUrl(): string {
   return `${getApiBaseUrl()}/excel`;
-}
-
-export function getAccountBalanceApiUrl(): string {
-  return `${getApiBaseUrl()}/account-balance`;
 }
 
 export function getTicketApiUrl(): string {

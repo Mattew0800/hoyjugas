@@ -13,13 +13,18 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.retry.annotation.Retryable;
 import org.springframework.retry.annotation.Backoff;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -29,6 +34,7 @@ public class MpPaymentConfirmationService extends BaseBookingService {
     private final BookingRepository bookingRepository;
     private final MpPaymentAuditRepository mpPaymentAuditRepository;
     private final MpPaymentStatusHistoryRepository mpPaymentStatusHistoryRepository;
+    private final PlatformTransactionManager transactionManager;
 
     public MpPaymentConfirmationService(
             BookingNotificationRepository bookingNotificationRepository,
@@ -39,7 +45,8 @@ public class MpPaymentConfirmationService extends BaseBookingService {
             BookingRepository bookingRepository,
             MercadoPagoService mercadoPagoService,
             MpPaymentAuditRepository mpPaymentAuditRepository,
-            MpPaymentStatusHistoryRepository mpPaymentStatusHistoryRepository
+            MpPaymentStatusHistoryRepository mpPaymentStatusHistoryRepository,
+            PlatformTransactionManager transactionManager
     ) {
         super(
                 bookingNotificationRepository,
@@ -53,31 +60,25 @@ public class MpPaymentConfirmationService extends BaseBookingService {
         this.bookingRepository = bookingRepository;
         this.mpPaymentAuditRepository = mpPaymentAuditRepository;
         this.mpPaymentStatusHistoryRepository = mpPaymentStatusHistoryRepository;
+        this.transactionManager = transactionManager;
     }
 
-    @Transactional
-    @Retryable(value = CannotAcquireLockException.class, maxAttempts = 3, backoff = @Backoff(delay = 100))
+    // Sin @Transactional: la llamada HTTP a MP va fuera de la transaccion y un webhook duplicado (DataIntegrityViolation)
+    // se atrapa afuera de la transaccion, para no dejarla en rollback-only y responder 500.
+    // ObjectOptimisticLockingFailure: otro webhook o el scheduler modifico la reserva mientras se esperaba el lock
+    @Retryable(value = {CannotAcquireLockException.class, ObjectOptimisticLockingFailureException.class}, maxAttempts = 3, backoff = @Backoff(delay = 100))
     public void confirmMpPaymentFromPaymentId(Long paymentId, String rawPayload) {
         Payment mpPayment = mercadoPagoService.getPayment(paymentId.toString());
         if (mpPayment == null) return;
-        String externalRef = mpPayment.getExternalReference();
-        if (externalRef == null) return;
-        mpPaymentAuditRepository.findFirstByExternalReferenceOrderByCreatedAtDesc(externalRef).ifPresent(audit -> {
-            audit.setRawWebhookPayload(rawPayload);
-            mpPaymentAuditRepository.save(audit);
-        });
-        if (!"approved".equalsIgnoreCase(mpPayment.getStatus())) {
-            updateAuditStatus(mpPayment);
-            return;
-        }
+        TransactionTemplate template = new TransactionTemplate(transactionManager);
+        template.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
         try {
-            processApprovedPayment(mpPayment);
-            updateAuditOnApproval(mpPayment);
+            template.executeWithoutResult(status -> handleMpPayment(mpPayment, rawPayload));
         } catch (DataIntegrityViolationException e) {
-            log.info("Webhook duplicado ignorado: transactionId {} ya procesado.", mpPayment.getTransactionDetails().getTransactionId());
-        } catch (Exception e) {
+            log.info("Webhook duplicado ignorado: pago MP {} ya procesado.", paymentId);
+        } catch (RuntimeException e) {
             if (e.getCause() instanceof DataIntegrityViolationException) {
-                log.info("Webhook duplicado ignorado: transactionId {} ya procesado.", mpPayment.getTransactionDetails().getTransactionId());
+                log.info("Webhook duplicado ignorado: pago MP {} ya procesado.", paymentId);
             } else {
                 log.error("Error inesperado procesando pago {}", paymentId, e);
                 throw e;
@@ -85,25 +86,73 @@ public class MpPaymentConfirmationService extends BaseBookingService {
         }
     }
 
+    private void handleMpPayment(Payment mpPayment, String rawPayload) {
+        String externalRef = mpPayment.getExternalReference();
+        if (externalRef == null) return;
+        Booking booking = findBookingAndLock(mpPayment);//ya que la preferencia se guarda linkeada al id de la reserva, se empieza buscando por ahi
+        if (booking == null) return;
+        mpPaymentAuditRepository.findFirstByExternalReferenceOrderByCreatedAtDesc(externalRef).ifPresent(audit -> {
+            audit.setRawWebhookPayload(rawPayload);
+            mpPaymentAuditRepository.save(audit);
+        });
+        if ("refunded".equalsIgnoreCase(mpPayment.getStatus())) {
+            processRefund(mpPayment, booking);
+            updateAuditStatus(mpPayment);
+            return;
+        }
+        if (!"approved".equalsIgnoreCase(mpPayment.getStatus())) {
+            updateAuditStatus(mpPayment);
+            return;
+        }
+        if (processApprovedPayment(mpPayment, booking)) {
+            updateAuditOnApproval(mpPayment);
+        }
+    }
+
+    // Reserva a la que apunta el pago, o null si la referencia no es nuestra. Toma el lock del espacio, asi los webhooks
+    // de una misma reserva se procesan de a uno y cada uno ve lo que guardo el anterior.
+    // En null no se lanza error: MP reintentaria el webhook durante dias.
+    private Booking findBookingAndLock(Payment mpPayment) {
+        String externalRef = mpPayment.getExternalReference();
+        Long bookingId;
+        try {
+            bookingId = Long.parseLong(externalRef);
+        } catch (NumberFormatException e) {
+            log.warn("Pago MP {} ignorado: external_reference '{}' no es una reserva.", mpPayment.getId(), externalRef);
+            return null;
+        }
+        Booking booking = bookingRepository.findById(bookingId).orElse(null);
+        if (booking == null) {
+            log.warn("Pago MP {} ({}) por ${} pero no existe la reserva {}. Revisar a mano en el panel de MP.",
+                    mpPayment.getId(), mpPayment.getStatus(), mpPayment.getTransactionAmount(), bookingId);
+            return null;
+        }
+        spaceRepository.findByIdForUpdate(booking.getSpace().getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Espacio no encontrado"));
+        return booking;
+    }
+
     private String getExternalReference(Payment mpPayment) {
         return mpPayment.getExternalReference();
     }
 
-    private void processApprovedPayment(Payment mpPayment) {
-        String externalRef = mpPayment.getExternalReference();
-        if (externalRef == null || externalRef.isBlank() || mpPayment.getTransactionAmount() == null) {
-            return;
+    // Devuelve false si el aviso llego viejo: el pago ya figura devuelto y no hay que volver a marcarlo aprobado
+    private boolean processApprovedPayment(Payment mpPayment, Booking booking) {
+        if (mpPayment.getTransactionAmount() == null) {
+            return true;
         }
-        Long bookingId = Long.parseLong(externalRef);
-        Booking booking = bookingRepository.findById(bookingId)//ya que la preferencia se guarda linkeada al id de la reserva, se empieza buscando por ahi
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Turno no encontrado con id: " + bookingId));
         String transactionId = String.valueOf(mpPayment.getId());
-        if (paymentRepository.findByTransactionId(transactionId).isPresent()) {//este if evita duplicados por si llega el mismo id dos veces
-            return;
+        hoyjugas.Model.Payment existing = paymentRepository.findByTransactionId(transactionId).orElse(null);
+        if (existing != null) {//este if evita duplicados por si llega el mismo id dos veces
+            return existing.getStatus() != PaymentStatus.REEMBOLSADO;
         }
         BigDecimal transactionAmount = mpPayment.getTransactionAmount();
-        PaymentType paymentType = determinePaymentType(booking, transactionAmount);
+        BigDecimal alreadyPaid = paymentRepository.findTotalCobradoByBookingId(booking.getId());
+        boolean overpaid = alreadyPaid.signum() > 0
+                && alreadyPaid.add(transactionAmount).compareTo(booking.getTotalAmount()) > 0;
+        PaymentType paymentType = overpaid
+                ? PaymentType.DEVOLUCION_PENDIENTE
+                : determinePaymentType(booking, transactionAmount);
         hoyjugas.Model.Payment payment = new hoyjugas.Model.Payment();
         payment.setBooking(booking);
         payment.setMethod(PaymentMethod.MERCADOPAGO);
@@ -112,17 +161,19 @@ public class MpPaymentConfirmationService extends BaseBookingService {
         payment.setStatus(PaymentStatus.PAGADO);
         payment.setTransactionId(transactionId);
         paymentRepository.save(payment);
+        if (overpaid) {
+            log.warn("DEVOLUCION PENDIENTE (doble pago): pago MP {} de ${} para la reserva {} (cliente {}). La reserva ya tenía ${} cobrados de ${}; hay que devolver este pago.",
+                    transactionId, transactionAmount, booking.getBookingNumber(), booking.getClient().getId(),
+                    alreadyPaid, booking.getTotalAmount());
+            return true;
+        }
         if (booking.getBookingStatus() == BookingStatus.CANCELADO) {
-            boolean slotAvailable = !bookingRepository.existsActiveBookingInSlot(
-                    booking.getSpace().getId(),
-                    booking.getStartDatetime(),
-                    booking.getEndDatetime(),
-                    booking.getId()
-            );
+            boolean slotAvailable = canReactivate(booking);
             if (slotAvailable) {
                 booking.setBookingStatus(BookingStatus.CONFIRMADO);
                 booking.setCancelledAt(null);
                 booking.setCancellationReason(null);
+                booking.setCancelledBy(null);
                 PaymentStatus newPaymentStatus = calculatePaymentStatus(booking.getId(), booking.getTotalAmount());
                 booking.setPaymentStatus(newPaymentStatus);
                 bookingRepository.save(booking);
@@ -130,6 +181,8 @@ public class MpPaymentConfirmationService extends BaseBookingService {
             } else {
                 payment.setType(PaymentType.DEVOLUCION_PENDIENTE);
                 paymentRepository.save(payment);
+                log.warn("DEVOLUCION PENDIENTE: pago MP {} de ${} para la reserva {} (cliente {}). El turno estaba cancelado y no se pudo reactivar; hay que devolver el dinero.",
+                        transactionId, transactionAmount, booking.getBookingNumber(), booking.getClient().getId());
             }
         } else {
             PaymentStatus newPaymentStatus = calculatePaymentStatus(booking.getId(), booking.getTotalAmount());
@@ -137,6 +190,99 @@ public class MpPaymentConfirmationService extends BaseBookingService {
             bookingRepository.save(booking);
             scheduleReminder(booking);
         }
+        return true;
+    }
+
+    // La reserva NO se cancela: el complejo decide que hacer con el turno.
+    private void processRefund(Payment mpPayment, Booking booking) {
+        paymentRepository.findByTransactionId(String.valueOf(mpPayment.getId())).ifPresentOrElse(payment -> {
+            if (payment.getStatus() == PaymentStatus.REEMBOLSADO) {
+                return;
+            }
+            boolean wasPendingRefund = payment.getType() == PaymentType.DEVOLUCION_PENDIENTE;
+            payment.setStatus(PaymentStatus.REEMBOLSADO);
+            payment.setNotes("Devolución registrada por Mercado Pago el " + LocalDateTime.now());
+            paymentRepository.save(payment);
+            if (wasPendingRefund) {
+                log.info("DEVOLUCION CERRADA: pago MP {} de ${} de la reserva {} fue devuelto desde Mercado Pago.",
+                        payment.getTransactionId(), payment.getAmount(), booking.getBookingNumber());
+                return;
+            }
+            PaymentStatus recalculated = calculatePaymentStatus(booking.getId(), booking.getTotalAmount());
+            booking.setPaymentStatus(recalculated == PaymentStatus.NO_PAGADO ? PaymentStatus.REEMBOLSADO : recalculated);
+            bookingRepository.save(booking);
+            log.warn("DEVOLUCION MP: pago {} de ${} de la reserva {} (cliente {}, estado del turno {}). El pago se descontó; el turno NO se canceló, hay que decidir qué hacer con él.",
+                    payment.getTransactionId(), payment.getAmount(), booking.getBookingNumber(),
+                    booking.getClient().getId(), booking.getBookingStatus());
+            reverseTransferredCredit(booking, payment.getAmount());
+        }, () -> registerRefundWithoutPayment(mpPayment, booking));
+    }
+
+    // Si el turno se reprogramo, lo pagado paso como credito interno al turno nuevo (y de ese al siguiente, si se
+    // reprogramo de nuevo). Se descuenta lo devuelto en toda la cadena, sin tocar otros pagos que tenga cada turno.
+    private void reverseTransferredCredit(Booking original, BigDecimal refundedAmount) {
+        Booking replacement = bookingRepository.findFirstByRescheduledFromIdOrderByIdDesc(original.getId()).orElse(null);
+        while (replacement != null) {
+            hoyjugas.Model.Payment transfer = paymentRepository.findByBookingId(replacement.getId()).stream()
+                    .filter(p -> p.getMethod() == PaymentMethod.INTERNO && p.getStatus() == PaymentStatus.PAGADO)
+                    .filter(p -> p.getTransactionId() != null && p.getTransactionId().startsWith(TRANSFER_PREFIX))
+                    .findFirst()
+                    .orElse(null);
+            if (transfer == null) {
+                return;
+            }
+            BigDecimal remainingCredit = transfer.getAmount().subtract(refundedAmount);
+            if (remainingCredit.signum() > 0) {
+                transfer.setAmount(remainingCredit);
+            } else {
+                transfer.setStatus(PaymentStatus.REEMBOLSADO);
+            }
+            transfer.setNotes("Se descontaron $" + refundedAmount + " devueltos por Mercado Pago el " + LocalDateTime.now());
+            paymentRepository.save(transfer);
+            replacement.setPaymentStatus(calculatePaymentStatus(replacement.getId(), replacement.getTotalAmount()));
+            bookingRepository.save(replacement);
+            log.warn("DEVOLUCION MP: se descontaron ${} del crédito del turno reprogramado {} (viene de {}).",
+                    refundedAmount, replacement.getBookingNumber(), original.getBookingNumber());
+            replacement = bookingRepository.findFirstByRescheduledFromIdOrderByIdDesc(replacement.getId()).orElse(null);
+        }
+    }
+
+    // La devolucion llego antes de que se guardara el pago (webhooks cruzados, o el "approved" nunca llego).
+    // Se guarda directo como REEMBOLSADO: no suma en ningun lado y, si despues llega el "approved" viejo, ese id
+    // de pago ya existe y no se vuelve a cobrar. La reserva no se toca, porque ese pago nunca se le acredito.
+    private void registerRefundWithoutPayment(Payment mpPayment, Booking booking) {
+        if (mpPayment.getTransactionAmount() == null) {
+            return;
+        }
+        hoyjugas.Model.Payment payment = new hoyjugas.Model.Payment();
+        payment.setBooking(booking);
+        payment.setMethod(PaymentMethod.MERCADOPAGO);
+        payment.setType(determinePaymentType(booking, mpPayment.getTransactionAmount()));
+        payment.setAmount(mpPayment.getTransactionAmount());
+        payment.setStatus(PaymentStatus.REEMBOLSADO);
+        payment.setTransactionId(String.valueOf(mpPayment.getId()));
+        payment.setNotes("Devolución de Mercado Pago recibida antes que la acreditación, el " + LocalDateTime.now());
+        paymentRepository.save(payment);
+        log.warn("DEVOLUCION MP sin pago previo: pago {} de ${} de la reserva {}. Se registra como devuelto, sin acreditarlo.",
+                payment.getTransactionId(), payment.getAmount(), booking.getBookingNumber());
+    }
+
+    private boolean canReactivate(Booking booking) {
+        if (booking.getCancelledBy() != null
+                || !CANCEL_REASON_PAYMENT_TIMEOUT.equals(booking.getCancellationReason())) {
+            return false;
+        }
+        if (!booking.getStartDatetime().isAfter(LocalDateTime.now())) {
+            return false;
+        }
+        spaceRepository.findByIdForUpdate(booking.getSpace().getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Espacio no encontrado"));
+        return !bookingRepository.existsActiveBookingInSlot(
+                booking.getSpace().getId(),
+                booking.getStartDatetime(),
+                booking.getEndDatetime(),
+                booking.getId()
+        );
     }
 
     @Transactional
@@ -146,6 +292,9 @@ public class MpPaymentConfirmationService extends BaseBookingService {
         if (externalRef == null) return;
         mpPaymentAuditRepository.findFirstByExternalReferenceOrderByCreatedAtDesc(externalRef).ifPresent(audit -> {
             String previousStatus = audit.getPaymentStatus();
+            if (isRepeatedStatus(audit, mpPayment)) {
+                return;
+            }
             audit.setPaymentId(mpPayment.getId() != null ? String.valueOf(mpPayment.getId()) : null);
             audit.setPaymentStatus(mpPayment.getStatus());
             audit.setPaymentStatusDetail(mpPayment.getStatusDetail());
@@ -169,6 +318,7 @@ public class MpPaymentConfirmationService extends BaseBookingService {
         if (externalRef == null) return;
         mpPaymentAuditRepository.findFirstByExternalReferenceOrderByCreatedAtDesc(externalRef).ifPresent(audit -> {
             String previousStatus = audit.getPaymentStatus();
+            boolean repeated = isRepeatedStatus(audit, mpPayment);
             audit.setPaymentId(mpPayment.getId() != null ? String.valueOf(mpPayment.getId()) : null);
             audit.setPaymentStatus(mpPayment.getStatus());
             audit.setPaymentStatusDetail(mpPayment.getStatusDetail());
@@ -201,6 +351,9 @@ public class MpPaymentConfirmationService extends BaseBookingService {
             audit.setPaymentTypeId(mpPayment.getPaymentTypeId());
             audit.setInstallments(mpPayment.getInstallments());
             mpPaymentAuditRepository.save(audit);
+            if (repeated) {
+                return;
+            }
             MpPaymentStatusHistory history = buildHistory(
                     audit,
                     previousStatus,
@@ -210,6 +363,14 @@ public class MpPaymentConfirmationService extends BaseBookingService {
             );
             mpPaymentStatusHistoryRepository.save(history);
         });
+    }
+
+    // Mismo pago, mismo estado y mismo detalle. Compara el id del pago porque una reserva puede tener varios
+    // intentos (ej: dos tarjetas rechazadas) y cada uno tiene que quedar en el historial.
+    private boolean isRepeatedStatus(MpPaymentAudit audit, Payment mpPayment) {
+        return Objects.equals(audit.getPaymentId(), String.valueOf(mpPayment.getId()))
+                && Objects.equals(audit.getPaymentStatus(), mpPayment.getStatus())
+                && Objects.equals(audit.getPaymentStatusDetail(), mpPayment.getStatusDetail());
     }
 
     private MpPaymentStatusHistory buildHistory(MpPaymentAudit audit,String previousStatus, String newStatus,String statusDetail,LocalDateTime changedAt) {

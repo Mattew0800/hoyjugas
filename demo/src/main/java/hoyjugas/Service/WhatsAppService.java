@@ -24,7 +24,10 @@ public class WhatsAppService {
 
     private final SystemConfigRepository systemConfigRepository;
 
-    public void sendBookingReminder(Booking booking, BigDecimal remainingAmount) {
+    public boolean sendBookingReminder(Booking booking, BigDecimal remainingAmount) {
+        if (hasNoPhone(booking)) {
+            return false;
+        }
         try {
             SystemConfig config = systemConfigRepository.findById(1)
                     .orElseThrow(() -> new RuntimeException("Config no encontrada"));
@@ -36,10 +39,22 @@ public class WhatsAppService {
                     new PhoneNumber(fromNumber),
                     message
             ).create();
+            return true;
         } catch (Exception e) {
             log.error("Error while sending reminder", e);
             log.error("Error enviando WhatsApp a booking {}: {}", booking.getId(), e.getMessage());
+            return false;
         }
+    }
+
+    private boolean hasNoPhone(Booking booking) {
+        String phone = booking.getClient().getPhone();
+        if (phone != null && !phone.isBlank()) {
+            return false;
+        }
+        log.warn("WhatsApp no enviado: el cliente {} no tiene celular cargado (reserva {}).",
+                booking.getClient().getId(), booking.getBookingNumber());
+        return true;
     }
 
     private String buildReminderMessage(Booking booking, User client, Space space,BigDecimal remainingAmount, SystemConfig config) {
@@ -65,7 +80,10 @@ public class WhatsAppService {
         return sb.toString();
     }
 
-    public void sendRescheduleNotification(Booking original, Booking newBooking) {
+    public boolean sendRescheduleNotification(Booking original, Booking newBooking) {
+        if (hasNoPhone(newBooking)) {
+            return false;
+        }
         try {
             SystemConfig config = systemConfigRepository.findById(1)
                     .orElseThrow(() -> new RuntimeException("Config no encontrada"));
@@ -102,14 +120,19 @@ public class WhatsAppService {
                     new PhoneNumber(fromNumber),
                     message
             ).create();
+            return true;
 
         } catch (Exception e) {
             log.error("Error enviando WhatsApp de reschedule a booking {}: {}",
                     newBooking.getId(), e.getMessage());
+            return false;
         }
     }
 
-    public void sendCancellationNotification(Booking booking) {
+    public boolean sendCancellationNotification(Booking booking) {
+        if (hasNoPhone(booking)) {
+            return false;
+        }
         try {
             SystemConfig config = systemConfigRepository.findById(1)
                     .orElseThrow(() -> new RuntimeException("Config no encontrada"));
@@ -143,13 +166,18 @@ public class WhatsAppService {
                     new PhoneNumber(fromNumber),
                     message
             ).create();
+            return true;
         } catch (Exception e) {
             log.error("Error enviando cancelación WhatsApp booking {}: {}",
                     booking.getId(), e.getMessage());
+            return false;
         }
     }
 
-    public void sendAbsentNotification(Booking booking) {
+    public boolean sendAbsentNotification(Booking booking) {
+        if (hasNoPhone(booking)) {
+            return false;
+        }
         try {
             SystemConfig config = systemConfigRepository.findById(1)
                     .orElseThrow(() -> new RuntimeException("Config no encontrada"));
@@ -182,10 +210,12 @@ public class WhatsAppService {
                     new PhoneNumber(fromNumber),
                     message
             ).create();
+            return true;
 
         } catch (Exception e) {
             log.error("Error enviando ausente WhatsAgitpp booking {}: {}",
                     booking.getId(), e.getMessage());
+            return false;
         }
     }
 }

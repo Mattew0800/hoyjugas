@@ -1,10 +1,7 @@
 package hoyjugas.Controller;
 
 import hoyjugas.Config.UserDetailsImpl;
-import hoyjugas.DTO.AccountBalance.AccountDebtDTO;
-import hoyjugas.DTO.AccountBalance.AccountTotalDebtDTO;
-import hoyjugas.DTO.AccountBalance.PayAccountRequestDTO;
-import hoyjugas.DTO.AccountBalance.ToggleAccountClientRequestDTO;
+import hoyjugas.DTO.AccountBalance.*;
 import hoyjugas.DTO.Booking.BookingIdRequestDTO;
 import hoyjugas.DTO.RecurringBooking.RecurringBookingIdRequestDTO;
 import hoyjugas.DTO.User.ClientIdRequestDTO;
@@ -14,6 +11,7 @@ import hoyjugas.Model.Payment;
 import hoyjugas.Model.User;
 import hoyjugas.Repository.PaymentRepository;
 import hoyjugas.Service.AccountBalanceService;
+import hoyjugas.Service.PaymentService;
 import hoyjugas.Service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +30,7 @@ public class AccountBalanceController {
 
     private final AccountBalanceService accountBalanceService;
     private final UserService userService;
-    private final PaymentRepository paymentRepository;
+    private final PaymentService paymentService;
 
     @PostMapping("/toggle-client")
     @PreAuthorize("hasRole('EMPLOYEE')")
@@ -77,10 +75,16 @@ public class AccountBalanceController {
         return ResponseEntity.ok(accountBalanceService.getPaymentHistory(dto.getId()));
     }
 
-    @GetMapping("/pending-refunds")//POR EL BENDITO EDGE CASE DE QUE MP ESTE CAÍDO
-    public ResponseEntity<List<Payment>> getPendingRefunds() {
-        List<Payment> pending = paymentRepository.findByType(PaymentType.DEVOLUCION_PENDIENTE);
-        return ResponseEntity.ok(pending);
+    @GetMapping("/pending-refunds")//POR EL BENDITO CASO DE QUE TARDE EL PAGO Y LE CAGUEN EL TURNO JIJOX
+    @PreAuthorize("hasRole('EMPLOYEE')")
+    public ResponseEntity<List<PendingRefundDTO>> getPendingRefunds() {
+        return ResponseEntity.ok(paymentService.getPendingRefunds());
+    }
+
+    @PostMapping("/pending-refunds/by-client")
+    @PreAuthorize("hasRole('EMPLOYEE')")
+    public ResponseEntity<List<PendingRefundDTO>> getPendingRefundsByClient(@Valid @RequestBody ClientIdRequestDTO dto) {
+        return ResponseEntity.ok(paymentService.getPendingRefundsByClient(dto.getId()));
     }
 
     @PostMapping("/total-debt")

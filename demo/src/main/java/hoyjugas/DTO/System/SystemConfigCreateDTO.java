@@ -37,4 +37,6 @@ public class SystemConfigCreateDTO {
     @Min(1)
     @Max(52)
     private Integer recurringMonthsAhead;
+
+    private boolean onVacation=false;
 }

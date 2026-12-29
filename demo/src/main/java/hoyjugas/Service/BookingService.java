@@ -15,7 +15,12 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
@@ -39,9 +44,10 @@ public class BookingService extends BaseBookingService {
     private final SpaceScheduleRepository spaceScheduleRepository;
     private final PaymentRepository paymentRepository;
     private final WhatsAppService whatsAppService;
-    private final CashMovementRepository cashMovementRepository;
+    private final SystemConfigService systemConfigService;
     private final ComplexScheduleRepository complexScheduleRepository;
     private final MercadoPagoService mercadoPagoService;
+    private final PlatformTransactionManager transactionManager;
 
     public BookingService(
             BookingNotificationRepository bookingNotificationRepository,
@@ -49,7 +55,7 @@ public class BookingService extends BaseBookingService {
             BookingRepository bookingRepository,
             SpaceRepository spaceRepository,
             UserRepository userRepository,
-            PricingService pricingService, SpaceScheduleRepository spaceScheduleRepository, PaymentRepository paymentRepository, MercadoPagoService mercadoPagoService, WhatsAppService whatsAppService,CashMovementRepository cashMovementRepository,ComplexScheduleRepository complexScheduleRepository) {
+            PricingService pricingService, SpaceScheduleRepository spaceScheduleRepository, PaymentRepository paymentRepository, MercadoPagoService mercadoPagoService, WhatsAppService whatsAppService, SystemConfigService systemConfigService, ComplexScheduleRepository complexScheduleRepository, PlatformTransactionManager transactionManager) {
         super(bookingNotificationRepository, systemConfigRepository,userRepository,spaceRepository,paymentRepository,bookingRepository);
         this.bookingRepository = bookingRepository;
         this.spaceRepository = spaceRepository;
@@ -58,9 +64,10 @@ public class BookingService extends BaseBookingService {
         this.spaceScheduleRepository=spaceScheduleRepository;
         this.paymentRepository=paymentRepository;
         this.whatsAppService = whatsAppService;
-        this.cashMovementRepository=cashMovementRepository;
+        this.systemConfigService = systemConfigService;
         this.complexScheduleRepository = complexScheduleRepository;
         this.mercadoPagoService = mercadoPagoService;
+        this.transactionManager = transactionManager;
     }
 
     public List<SpaceAvailabilityDTO> getAvailability(Long spaceId, LocalDate date) {
@@ -109,9 +116,21 @@ public class BookingService extends BaseBookingService {
         return slots;
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public BookingResponseDTO createBookingByClient(ClientBookingRequestDTO dto, User client) {
-        Space space = getActiveSpaceOrThrow(dto.getSpaceId());
+        requireCompleteProfile(client);
+        // Siempre espacio primero y cliente despues: el mismo orden que usan las demas altas de turnos, para no
+        // generar deadlocks. Con el cliente bloqueado, dos reservas suyas en paralelo no leen el mismo conteo.
+        Space space = lockActiveSpaceOrThrow(dto.getSpaceId());
+        userRepository.findByIdForUpdate(client.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado"));
+        long pendingBookings = bookingRepository.countPendingWebBookings(
+                client.getId(), BookingStatus.CONFIRMADO, PaymentStatus.NO_PAGADO, LocalDateTime.now());
+        if (pendingBookings >= MAX_PENDING_WEB_BOOKINGS) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, String.format(
+                    "Tenés %d reservas pendientes de pago. Completá el pago o esperá a que venzan (se liberan a los %d minutos) para reservar de nuevo.",
+                    pendingBookings, PAYMENT_HOLD_MINUTES));
+        }
         int slots = dto.getSlots() != null ? dto.getSlots() : 1;
         LocalDateTime endDatetime = dto.getStartDatetime()
                 .plusMinutes(space.getSlotDuration() * slots);
@@ -124,14 +143,14 @@ public class BookingService extends BaseBookingService {
         Booking saved = bookingRepository.save(booking);
         saved = assignBookingNumber(saved);
         bookingRepository.save(saved);
-        scheduleReminder(saved);
+        // El recordatorio lo crea MpPaymentConfirmationService cuando se acredita el pago
         return buildBookingResponseDTO(saved);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public BookingResponseDTO createBookingByEmployee(EmployeeBookingRequestDTO dto, User employee) {
         User client = getClientOrThrow(dto.getClientId());
-        Space space = getActiveSpaceOrThrow(dto.getSpaceId());
+        Space space = lockActiveSpaceOrThrow(dto.getSpaceId());
         boolean onAccount = Boolean.TRUE.equals(client.getAccountClient())
                 || Boolean.TRUE.equals(dto.getAccountBalance());
         if (!onAccount && dto.getPaymentMethod() == null) {
@@ -162,7 +181,6 @@ public class BookingService extends BaseBookingService {
             saved.setPaymentStatus(calculatePaymentStatus(saved.getId(), totalPrice));
             bookingRepository.save(saved);
         }
-
         scheduleReminder(saved);
         return buildBookingResponseDTO(saved);
     }
@@ -249,9 +267,12 @@ public class BookingService extends BaseBookingService {
     }
 
     @Transactional
-    public BookingResponseDTO cancelBooking(CancelBookingRequestDTO dto, User employee) {
+    public BookingResponseDTO cancelBooking(CancelBookingRequestDTO dto, User cancelledBy) {
         Long bookingId = dto.getBookingId();
         Booking booking = getBookingOrThrow(bookingId);
+        if (cancelledBy.getRole().equals(Role.USER) && !booking.getClient().getId().equals(cancelledBy.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No tenés permiso para cancelar este turno");
+        }
         if (booking.getBookingStatus().equals(BookingStatus.FINALIZADO)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No se puede cancelar un turno finalizado");
         }
@@ -284,6 +305,7 @@ public class BookingService extends BaseBookingService {
         booking.setBookingStatus(BookingStatus.CANCELADO);
         booking.setCancelledAt(LocalDateTime.now());
         booking.setCancellationReason(dto.getCancellationReason());
+        booking.setCancelledBy(cancelledBy);
         booking.setPaymentStatus(calculatePaymentStatus(bookingId, booking.getTotalAmount()));
         bookingRepository.save(booking);
         // ver esto xd scheduleNotification(booking, NotificationType.CANCELACION);
@@ -323,6 +345,8 @@ public class BookingService extends BaseBookingService {
         BookingResponseDTO response = buildBookingResponseDTO(booking);
         if (!role.equals(Role.USER)) {
             response.setObservations(booking.getObservations());
+            response.setCancelledByName(booking.getCancelledBy() != null
+                    ? booking.getCancelledBy().getName() : null);
         }
         return response;
     }
@@ -388,7 +412,7 @@ public class BookingService extends BaseBookingService {
         );
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public BookingResponseDTO rescheduleBooking(RescheduleBookingRequestDTO dto, User employee) {
         Booking original = getBookingOrThrow(dto.getOriginalBookingId());
         if (original.getBookingStatus().equals(BookingStatus.FINALIZADO)) {
@@ -410,22 +434,34 @@ public class BookingService extends BaseBookingService {
                     String.format("No se puede reprogramar con menos de %d horas de anticipación",
                             config.getCancellationHoursLimit()));
         }
-        Space space = getActiveSpaceOrThrow(dto.getSpaceId());
-        LocalDateTime endDatetime = dto.getStartDatetime().plusMinutes(space.getSlotDuration());
-        validateAvailability(space.getId(), dto.getStartDatetime(), endDatetime);
-        BigDecimal newPrice = pricingService.getPriceForSlot(space, dto.getStartDatetime());
-        original.setBookingStatus(BookingStatus.CANCELADO);
-        original.setCancelledAt(LocalDateTime.now());
-        original.setCancellationReason(dto.getCancellationReason() != null
-                ? dto.getCancellationReason()
-                : "Reprogramado");
-        original.setRefunded(false);
-        bookingRepository.save(original);
         BigDecimal alreadyPaid = paymentRepository.findTotalByBookingIdExcludingType(
                 original.getId(),
                 PaymentType.DEVOLUCION,
                 PaymentStatus.PAGADO
         );
+        boolean onAccount = Boolean.TRUE.equals(original.getAccountBalance());
+        if (original.getCreatedBy() == null && !onAccount && alreadyPaid.signum() == 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "No se puede reprogramar una reserva web sin pagos registrados");
+        }
+        Space space = lockActiveSpaceOrThrow(dto.getSpaceId());
+        int slots = original.getSlots() != null ? original.getSlots() : 1;
+        LocalDateTime endDatetime = dto.getStartDatetime().plusMinutes(space.getSlotDuration() * slots);
+        if (bookingRepository.existsActiveBookingInSlot(
+                space.getId(), dto.getStartDatetime(), endDatetime, original.getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "El espacio ya está reservado en ese horario");
+        }
+        BigDecimal newPrice = pricingService.getPriceForSlot(space, dto.getStartDatetime())
+                .multiply(BigDecimal.valueOf(slots));
+        original.setBookingStatus(BookingStatus.CANCELADO);
+        original.setCancelledAt(LocalDateTime.now());
+        original.setCancellationReason(dto.getCancellationReason() != null
+                ? dto.getCancellationReason()
+                : "Reprogramado");
+        original.setCancelledBy(employee);
+        original.setRefunded(false);
+        bookingRepository.save(original);
         Booking newBooking = buildBooking(
                 original.getClient(),
                 space,
@@ -433,21 +469,27 @@ public class BookingService extends BaseBookingService {
                 endDatetime,
                 newPrice
         );
-        newBooking.setSlots(original.getSlots());
+        newBooking.setSlots(slots);
+        newBooking.setAccountBalance(onAccount);
         newBooking.setRescheduledFrom(original);
         newBooking.setCreatedBy(employee);
         newBooking.setTermsAccepted(dto.getTermsAccepted());
         newBooking.setTermsAcceptedAt(LocalDateTime.now());
         newBooking.setBookingStatus(BookingStatus.CONFIRMADO);
         Booking saved = bookingRepository.save(newBooking);
-        saved.setBookingNumber(String.format("%06d", saved.getId()));
+        saved.setBookingNumber("BK-" + String.format("%08d", saved.getId()));
         paymentRepository.save(buildTransferPayment(original,newBooking,alreadyPaid,employee));
         saved.setPaymentStatus(calculatePaymentStatus(saved.getId(), newPrice));
         bookingRepository.save(saved);
         scheduleReminder(saved);
         // ver esto de vuelta scheduleNotification(saved, NotificationType.CANCELACION);
         whatsAppService.sendRescheduleNotification(original, saved);
-        return buildBookingResponseDTO(saved);
+        BookingResponseDTO response = buildBookingResponseDTO(saved);
+        // booking_number es updatable = false: el setter de arriba solo cambia el objeto, se guarda con esta query.
+        // Va al final porque limpia la sesion de Hibernate.
+        bookingRepository.flush();
+        bookingRepository.updateBookingNumber(saved.getId(), saved.getBookingNumber());
+        return response;
     }
 
     //public void markAsPaymentError(Long bookingId){
@@ -752,12 +794,15 @@ public class BookingService extends BaseBookingService {
         return count;
     }
 
-    @Transactional
+    // Sin @Transactional a proposito: la reserva se confirma (y se libera el lock del espacio)
+    // antes de llamar a Mercado Pago, para no bloquear el espacio mientras dura la llamada HTTP.
     public BookingWebCreatedResponseDTO createBookingAndPayment(ClientBookingRequestDTO dto, User client) {
-        BookingResponseDTO bookingResponse = createBookingByClient(dto, client);
-        if(dto.getPaymentType()!=PaymentType.SEÑA&&dto.getPaymentType()!=PaymentType.PAGO_TOTAL){
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Tipo de pago invalido");
+        if (dto.getPaymentType() != PaymentType.SEÑA && dto.getPaymentType() != PaymentType.PAGO_TOTAL) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tipo de pago invalido");
         }
+        TransactionTemplate tx = new TransactionTemplate(transactionManager);
+        tx.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
+        BookingResponseDTO bookingResponse = tx.execute(status -> createBookingByClient(dto, client));
         try {
             Booking bookingEntity = getBookingEntity(bookingResponse.getId());
             String mpUrl = mercadoPagoService.createPreference(bookingEntity, dto.getPaymentType());
@@ -778,14 +823,33 @@ public class BookingService extends BaseBookingService {
 
     public void markAsPaymentError(Long bookingId) {
         Booking booking = getBookingOrThrow(bookingId);
+        if (booking.getBookingStatus() != BookingStatus.CONFIRMADO) {
+            return;
+        }
         booking.setBookingStatus(BookingStatus.CANCELADO);
-        bookingRepository.save(booking);
+        booking.setCancelledAt(LocalDateTime.now());
+        booking.setCancellationReason(CANCEL_REASON_PAYMENT_ERROR);
+        try {
+            bookingRepository.save(booking);
+        } catch (ObjectOptimisticLockingFailureException e) {
+            log.info("La reserva {} cambió mientras fallaba el checkout; se conserva ese cambio.", bookingId);
+        }
     }
 
-    @Scheduled(cron = "0 */10 * * * *")
-    @Transactional
+    @Scheduled(cron = "0 * * * * *")
     public void cancelExpiredUnpaidBookings() {
-        LocalDateTime expiryThreshold = LocalDateTime.now().minusMinutes(20);
+        try {
+            new TransactionTemplate(transactionManager).execute(status -> {
+                cancelExpiredUnpaidBookingsInTransaction();
+                return null;
+            });
+        } catch (ObjectOptimisticLockingFailureException e) {
+            log.info("Conflicto con un pago concurrente al cancelar reservas vencidas; se reintenta en el próximo ciclo.");
+        }
+    }
+
+    private void cancelExpiredUnpaidBookingsInTransaction() {
+        LocalDateTime expiryThreshold = LocalDateTime.now().minusMinutes(PAYMENT_HOLD_MINUTES + PAYMENT_GRACE_MINUTES);
         LocalDateTime now = LocalDateTime.now();
         List<Booking> expiredBookings = bookingRepository.findExpiredUnpaidBookings(
                 BookingStatus.CONFIRMADO,
@@ -795,7 +859,7 @@ public class BookingService extends BaseBookingService {
         for (Booking booking : expiredBookings) {
             booking.setBookingStatus(BookingStatus.CANCELADO);
             booking.setCancelledAt(now);
-            booking.setCancellationReason("Pago no realizado en término");
+            booking.setCancellationReason(CANCEL_REASON_PAYMENT_TIMEOUT);
         }
         if (!expiredBookings.isEmpty()) {
             bookingRepository.saveAll(expiredBookings);
@@ -815,6 +879,18 @@ public class BookingService extends BaseBookingService {
         }
         PaymentStatusDTO paymentStatusDTO = new PaymentStatusDTO();
         paymentStatusDTO.setPaymentStatus(booking.getPaymentStatus().toString());
+        paymentStatusDTO.setBookingStatus(booking.getBookingStatus().toString());
+        paymentStatusDTO.setRefundPending(paymentRepository.findByBookingId(bookingId).stream()
+                .anyMatch(p -> p.getType() == PaymentType.DEVOLUCION_PENDIENTE
+                        && p.getStatus() != PaymentStatus.REEMBOLSADO));
         return paymentStatusDTO;
+    }
+
+    public String getTermsAndConditions() {
+        return systemConfigService.getTermsAndConditions();
+    }
+
+    public boolean isOnVacation(){
+        return systemConfigService.isOnVacation();
     }
 }

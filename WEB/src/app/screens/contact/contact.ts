@@ -44,7 +44,7 @@ export class Contact implements OnInit, OnDestroy{
       message: 'Hola! Necesito modificar o cancelar un turno que ya tengo reservado.',
       webAlternative: {
         title: '¡Podés gestionar tus turnos desde la web!',
-        description: 'Revisá, modificá o cancelá tus turnos actuales desde tu perfil.',
+        description: 'Cancelá un turno desde la web, o comunicate por whatsapp para modificarlo.',
         buttonText: 'Ir a Mis Turnos',
         route: '/my-bookings'
       }
@@ -68,7 +68,8 @@ export class Contact implements OnInit, OnDestroy{
     private meta: Meta,
     @Inject(DOCUMENT) private document: Document,
     private renderer: Renderer2,
-    private router: Router
+    private router: Router,
+    private bookingService: BookingService
   ) { }
 
   ngOnInit() {
@@ -104,7 +105,15 @@ export class Contact implements OnInit, OnDestroy{
 
   goToWebAlternative() {
     if (this.selectedTopic?.webAlternative?.route) {
-      this.router.navigate([this.selectedTopic.webAlternative.route]);
+      const route = this.selectedTopic.webAlternative.route;
+      if (route === '/my-bookings') {
+        this.bookingService.getVacationsStatus().subscribe({
+          next: (isOnVacation) => this.router.navigate([isOnVacation ? '/holidays-mode' : route]),
+          error: () => this.router.navigate([route])
+        });
+        return;
+      }
+      this.router.navigate([route]);
     }
   }
 }

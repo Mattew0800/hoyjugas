@@ -5,13 +5,18 @@ import hoyjugas.DTO.Login.ResetPasswordRequestDTO;
 import hoyjugas.DTO.Login.UserResponseDTO;
 import hoyjugas.DTO.User.*;
 import hoyjugas.Service.AuthService;
+import hoyjugas.Config.ClientIp;
 import hoyjugas.Service.PasswordResetService;
+import hoyjugas.Service.RateLimitService;
+import hoyjugas.Service.SocialAuthService;
 import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -26,6 +31,8 @@ public class AuthController {
 
     private final AuthService authService;
     private final PasswordResetService passwordResetService;
+    private final SocialAuthService socialAuthService;
+    private final RateLimitService rateLimitService;
 
     @PostMapping("/register")
     public ResponseEntity<LoginResponseDTO> register(@Valid @RequestBody RegisterRequestDTO request,HttpServletResponse response) {
@@ -33,6 +40,34 @@ public class AuthController {
         authService.setAuthCookie(response, result.getToken());
         result.setToken(null);
         return ResponseEntity.status(HttpStatus.CREATED).body(result);
+    }
+
+    @PostMapping("/google")
+    public ResponseEntity<LoginResponseDTO> googleLogin(@Valid @RequestBody GoogleLoginRequestDTO request, HttpServletResponse response) {
+        LoginResponseDTO result = socialAuthService.loginWithGoogle(request.getIdToken());
+        authService.setAuthCookie(response, result.getToken());
+        result.setToken(null);
+        return ResponseEntity.ok(result);
+    }
+
+    @PostMapping("/facebook")
+    public ResponseEntity<?> facebookLogin(@Valid @RequestBody FacebookLoginRequestDTO request, HttpServletResponse response) {
+        SocialLoginResult result = socialAuthService.loginWithFacebook(request.getAccessToken());
+        if (result.login() == null) {
+            return ResponseEntity.accepted().body(Map.of("needsEmail", true, "signupToken", result.signupToken()));
+        }
+        LoginResponseDTO login = result.login();
+        authService.setAuthCookie(response, login.getToken());
+        login.setToken(null);
+        return ResponseEntity.ok(login);
+    }
+
+    @PostMapping("/facebook/complete")
+    public ResponseEntity<LoginResponseDTO> facebookComplete(@Valid @RequestBody FacebookCompleteRequestDTO request, HttpServletResponse response) {
+        LoginResponseDTO result = socialAuthService.completeFacebookSignup(request.getSignupToken(), request.getEmail());
+        authService.setAuthCookie(response, result.getToken());
+        result.setToken(null);
+        return ResponseEntity.ok(result);
     }
 
     @PostMapping("/register-employee")
@@ -62,8 +97,11 @@ public class AuthController {
 
     @PostMapping("/forgot-password")
     public ResponseEntity<?> forgotPassword(@RequestBody @Valid EmailRequestDTO request) {
+        // Se cuenta por email exista o no, asi el limite no revela que cuentas estan registradas
+        rateLimitService.consume("forgot-email:" + RateLimitService.normalizeEmail(request.getEmail()),
+                RateLimitService.FORGOT_EMAIL);
         passwordResetService.sendResetLink(request.getEmail());
-        return ResponseEntity.ok("Si el email existe, se envió un link de recuperación.");
+        return ResponseEntity.ok("Si el email existe, se envió un link de recuperación. Revisá también la carpeta de spam.");
     }
 
     @PostMapping("/reset-password")
@@ -132,8 +170,23 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<LoginResponseDTO> login(@Valid @RequestBody LoginRequestDTO request,HttpServletResponse response) {
-        LoginResponseDTO result = authService.login(request);
+    public ResponseEntity<LoginResponseDTO> login(@Valid @RequestBody LoginRequestDTO request,
+                                                  HttpServletRequest httpRequest, HttpServletResponse response) {
+        // Se cuentan solo los intentos fallidos (contraseña o email incorrectos), por email + IP.
+        // Un bloqueo solo por email dejaria que cualquiera bloquee la cuenta de otra persona.
+        String failKey = "login-fail:" + RateLimitService.normalizeEmail(request.getEmail())
+                + "|" + ClientIp.of(httpRequest);
+        rateLimitService.assertAvailable(failKey, RateLimitService.LOGIN_FAILURES);
+        LoginResponseDTO result;
+        try {
+            result = authService.login(request);
+        } catch (ResponseStatusException e) {
+            if (e.getStatusCode().value() == HttpStatus.UNAUTHORIZED.value()) {
+                rateLimitService.registerFailure(failKey, RateLimitService.LOGIN_FAILURES);
+            }
+            throw e;
+        }
+        rateLimitService.reset(failKey);
         authService.setAuthCookie(response, result.getToken());
         result.setToken(null);
         return ResponseEntity.ok(result);

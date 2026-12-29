@@ -14,6 +14,7 @@ import hoyjugas.Enum.PaymentStatus;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface BookingRepository extends JpaRepository<Booking, Long> {
@@ -30,6 +31,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             @Param("endDatetime") LocalDateTime endDatetime,
             @Param("cancelado") BookingStatus cancelado
     );
+    Optional<Booking> findFirstByRescheduledFromIdOrderByIdDesc(Long originalBookingId);
+
     @Modifying (clearAutomatically = true)
     @Query("UPDATE Booking b SET b.bookingNumber = :bookingNumber WHERE b.id = :id")
     void updateBookingNumber(@Param("id") Long id, @Param("bookingNumber") String bookingNumber);
@@ -70,7 +73,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
         FROM Booking b
         LEFT JOIN Payment p ON p.booking.id = b.id
         AND p.status = 'PAGADO'
-        AND p.type <> 'DEVOLUCION'
+        AND p.type NOT IN ('DEVOLUCION', 'DEVOLUCION_PENDIENTE')
         WHERE b.id = :bookingId
         """)
     BigDecimal findRemainingAmount(@Param("bookingId") Long bookingId);
@@ -80,7 +83,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             (SELECT SUM(p.amount) FROM Payment p 
              WHERE p.booking.id = b.id 
              AND p.status = :pagado
-             AND p.type <> :devolucion), 0)), 0)
+             AND p.type <> :devolucion
+             AND p.type <> 'DEVOLUCION_PENDIENTE'), 0)), 0)
         FROM Booking b
         WHERE b.client.id = :clientId
         AND b.paymentStatus = :noPagado
@@ -193,6 +197,22 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     List<Booking> findFinishedAccountBookings(
             @Param("clientId") Long clientId,
             @Param("cancelled") BookingStatus cancelled,
+            @Param("now") LocalDateTime now);
+
+    @Query("""
+        SELECT COUNT(b) FROM Booking b
+        WHERE b.client.id = :clientId
+        AND b.bookingStatus = :confirmed
+        AND b.paymentStatus = :unpaid
+        AND b.createdBy IS NULL
+        AND b.recurringBooking IS NULL
+        AND b.accountBalance = false
+        AND b.startDatetime > :now
+        """)
+    long countPendingWebBookings(
+            @Param("clientId") Long clientId,
+            @Param("confirmed") BookingStatus confirmed,
+            @Param("unpaid") PaymentStatus unpaid,
             @Param("now") LocalDateTime now);
 
     @Query("""

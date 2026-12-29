@@ -183,7 +183,13 @@ export class StepTimeSelection implements OnInit, OnDestroy {
       slotPrice: Number(this.selectedSlot.price ?? 0),
     });
 
-    this.router.navigate(['/field-schedule/payment-selection']);
+    this.router.navigate(['/field-schedule/payment-selection'], {
+      queryParams: {
+        spaceId: draft.spaceId,
+        date: savedDate,
+        startDateTime: fullLocalDateTime
+      }
+    });
   }
 
   goBack(): void {

@@ -31,14 +31,15 @@ public class ExcelService {
                 cell.setCellValue(headers.get(i));
                 cell.setCellStyle(headerStyle);
             }
+            // Un solo estilo para todas las filas: Excel admite como maximo 64.000 por archivo
+            CellStyle rowStyle = workbook.createCellStyle();
             int rowIndex = 1;
             for (List<String> rowData : rows) {
                 Row row = sheet.createRow(rowIndex);
-                CellStyle rowStyle =workbook.createCellStyle();
                 for (int col = 0; col < rowData.size(); col++) {
                     Cell cell = row.createCell(col);
                     cell.setCellValue(rowData.get(col) != null ? rowData.get(col) : "");
-                    if (rowStyle != null) cell.setCellStyle(rowStyle);
+                    cell.setCellStyle(rowStyle);
                 }
                 rowIndex++;
             }

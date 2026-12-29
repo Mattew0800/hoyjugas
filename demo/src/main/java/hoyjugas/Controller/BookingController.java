@@ -39,6 +39,7 @@ public class BookingController {
     private final UserService userService;
     private final WhatsAppService whatsAppService;
     private final SpaceService spaceService;
+    private final RateLimitService rateLimitService;
 
     @PostMapping("/create")
     @PreAuthorize("hasRole('EMPLOYEE')")
@@ -49,6 +50,7 @@ public class BookingController {
     @PostMapping("/public/create")
     @PreAuthorize("hasRole('USER')")
     public ResponseEntity<BookingWebCreatedResponseDTO> createBookingByClient(@Valid @RequestBody ClientBookingRequestDTO dto, @AuthenticationPrincipal UserDetailsImpl client) {
+        rateLimitService.consume("booking-create:" + client.getId(), RateLimitService.BOOKING_USER);
         User user = userService.getClientById(client.getId());
         BookingWebCreatedResponseDTO result = bookingService.createBookingAndPayment(dto, user);
         return ResponseEntity.status(HttpStatus.CREATED).body(new BookingWebCreatedResponseDTO(result.getBooking(), result.getMpUrl()));
@@ -126,12 +128,12 @@ public class BookingController {
 //    }
 
     @PostMapping("/reschedule")
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasRole('EMPLOYEE')")
     public ResponseEntity<BookingResponseDTO> rescheduleBooking(@Valid @RequestBody RescheduleBookingRequestDTO dto) {
-        User employee = null;
-        if (dto.getEmployeePin() != null) {
-            employee = userService.validateStaffPin(dto.getEmployeePin());
+        if (dto.getEmployeePin() == null || dto.getEmployeePin().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El PIN es obligatorio");
         }
+        User employee = userService.validateStaffPin(dto.getEmployeePin());
         return ResponseEntity.ok(bookingService.rescheduleBooking(dto, employee));
     }
 
@@ -207,5 +209,15 @@ public class BookingController {
     @PostMapping("/get-deposit-value")
     public ResponseEntity<SpaceSimpleResponseDTO>getDepositValue(@Valid @RequestBody SpaceIdRequestDTO dto){
         return ResponseEntity.ok(spaceService.getSpaceDepositValue(dto.getSpaceId()));
+    }
+
+    @GetMapping("/get-terms")
+    public ResponseEntity<String> getTerms() {
+        return ResponseEntity.ok(bookingService.getTermsAndConditions());
+    }
+
+    @GetMapping("/is-on-vacation")
+    public ResponseEntity<Boolean> isOnVacation() {
+        return ResponseEntity.ok(bookingService.isOnVacation());
     }
 }

@@ -9,6 +9,7 @@ import {Meta} from '@angular/platform-browser';
 import {AuthService} from '../../services/AuthService/auth-service';
 import {User} from '../../models/User';
 import {CustomValidators} from '../../validators/custom-validators';
+import {toLocalPhone} from '../../utils/phone';
 
 
 @Component({
@@ -91,12 +92,12 @@ export class Profile implements OnInit{
 
           this.profileForm.patchValue({
             fullName: user.name,
-            phone: user.phone,
+            phone: toLocalPhone(user.phone),
             email: user.email
           });
           this.originalProfile = {
             name: user.name,
-            phone: user.phone,
+            phone: toLocalPhone(user.phone),
             email: user.email
           };
 
@@ -120,7 +121,7 @@ export class Profile implements OnInit{
     const value = this.profileForm.getRawValue();
     const payload = {
       name: value.fullName ?? '',
-      phone: value.phone ?? '',
+      phone: toLocalPhone(value.phone),
       email: value.email ?? ''
     };
 
@@ -145,13 +146,13 @@ export class Profile implements OnInit{
 
           this.profileForm.patchValue({
             fullName: user.name,
-            phone: user.phone,
+            phone: toLocalPhone(user.phone),
             email: user.email
           });
           this.profileForm.markAsPristine();
           this.originalProfile = {
             name: user.name,
-            phone: user.phone,
+            phone: toLocalPhone(user.phone),
             email: user.email
           };
           this.authService.setCurrentUser(user);

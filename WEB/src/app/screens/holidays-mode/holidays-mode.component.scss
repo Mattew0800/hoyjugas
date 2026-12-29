@@ -1,0 +1,99 @@
+.holidays-screen {
+  min-height: 100dvh;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: #050505;
+  color: #fff;
+  font-family: Roboto, sans-serif;
+}
+
+.holidays-card {
+  width: min(100%, 440px);
+  padding: 36px 24px 28px;
+  box-sizing: border-box;
+  text-align: center;
+  background: #111;
+  border: 1px solid #252525;
+  border-radius: 24px;
+}
+
+.holiday-icon {
+  width: 88px;
+  height: 88px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 24px;
+  border: 1px solid rgba(206, 167, 100, .25);
+  border-radius: 50%;
+  background: rgba(206, 167, 100, .08);
+  color: #cea764;
+
+  svg {
+    width: 52px;
+    height: 52px;
+  }
+}
+
+.eyebrow {
+  color: #cea764;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+}
+
+h1 {
+  margin: 14px 0 12px;
+  font-size: clamp(25px, 7vw, 32px);
+  line-height: 1.2;
+}
+
+.holidays-message {
+  margin: 0;
+  color: #aaa;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.status-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 26px 0;
+  padding: 14px;
+  border-radius: 14px;
+  background: #191919;
+  color: #c4c4c4;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: #cea764;
+}
+
+.home-button {
+  width: 100%;
+  min-height: 50px;
+  border: 0;
+  border-radius: 16px;
+  background: #c9a15c;
+  color: #000;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  cursor: pointer;
+}
+
+.home-button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}

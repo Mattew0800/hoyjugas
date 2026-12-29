@@ -13,6 +13,7 @@ public class UserResponseDTO {
     private Role role;
     private String phone;
     private String dni;
+    private boolean profileComplete;
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private String token;
 
@@ -23,6 +24,7 @@ public class UserResponseDTO {
         dto.setEmail(user.getEmail());
         dto.setPhone(user.getPhone());
         dto.setDni(user.getDni());
+        dto.setProfileComplete(user.isProfileComplete());
         if(role){
             dto.setRole(user.getRole());
         }

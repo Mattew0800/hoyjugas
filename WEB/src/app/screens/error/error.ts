@@ -5,6 +5,7 @@ import { map } from 'rxjs';
 import { Header } from '../header/header';
 import { BottomNavbar } from '../bottom-navbar/bottom-navbar';
 import { AuthService } from '../../services/AuthService/auth-service';
+import { BookingService } from '../../services/BookingService/booking-service';
 
 @Component({
   selector: 'app-error',
@@ -21,6 +22,7 @@ export class Error {
   private router = inject(Router);
   private location = inject(Location);
   private authService = inject(AuthService);
+  private bookingService = inject(BookingService);
 
   email = 'hoyjugassistema@gmail.com';
   subject = 'Reportar error 404';
@@ -59,7 +61,10 @@ export class Error {
 
   goToMyBookings(): void {
     if (this.authService.currentUserValue) {
-      this.router.navigate(['/my-bookings']);
+      this.bookingService.getVacationsStatus().subscribe({
+        next: (isOnVacation) => this.router.navigate([isOnVacation ? '/holidays-mode' : '/my-bookings']),
+        error: () => this.router.navigate(['/my-bookings'])
+      });
     } else {
       this.router.navigate(['/sign-in']);
     }

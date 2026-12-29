@@ -37,6 +37,8 @@ import {CashScreen} from './screens/internal/Cash/cash-screen/cash-screen';
 import {ReportsScreen} from './screens/internal/Reports/reports-screen/reports-screen';
 import {AccountBalanceScreen} from './screens/internal/AccountBalance/account-balance-screen/account-balance-screen';
 import {PendingRefundsScreen} from './screens/internal/PendingRefunds/pending-refunds-screen/pending-refunds-screen';
+import {TermsComponent} from './screens/terms/terms.component';
+import {HolidaysModeComponent} from './screens/holidays-mode/holidays-mode.component';
 
 export const routes: Routes = [
   {path:'', component:SplashComponent},
@@ -56,11 +58,10 @@ export const routes: Routes = [
   {path:'change-password', component:ChangePassword, canActivate:[authGuard]},
   {path:'my-bookings', component:HistoryBookings, canActivate:[authGuard]},
   {path:'booking-details', component:BookingDetailsComponent, canActivate:[authGuard]},
-  {path:'internal/login', component:InternalLogin},
-  {path:'internal/dashboard', component: Dashboard, canActivate:[internalAuthGuard]},
-  {path:'internal/spaces',component: SpacesScreen, canActivate:[internalAuthGuard]},
-  {path:'internal/employees', component:EmployeesScreen, canActivate:[internalAuthGuard]},
+
   {path:'contact', component: Contact, canActivate: [authGuard]},
+  {path:'terms', component: TermsComponent, canActivate: [guestGuard]},
+
   {path:'internal/spaces',component: SpacesScreen, canActivate:[internalAuthGuard], data: { roles: ['ADMIN'] }},
   {path:'internal/employees', component:EmployeesScreen, canActivate:[internalAuthGuard], data: { roles: ['ADMIN'] }},
   {path:'internal/customers', component:CustomersScreen, canActivate:[internalAuthGuard]},
@@ -75,6 +76,11 @@ export const routes: Routes = [
   {path:'internal/reports', component:ReportsScreen, canActivate:[internalAuthGuard], data:{roles: ['ADMIN']}},
   {path:'internal/account-balance', component:AccountBalanceScreen, canActivate:[internalAuthGuard]},
   {path:'internal/pending-refunds', component:PendingRefundsScreen, canActivate:[internalAuthGuard]},
+  {path:'internal/expenses', component:ExpensesScreen,canActivate:[internalAuthGuard],data:{roles: ['ADMIN']}},
+  {path:'internal/login', component:InternalLogin},
+  {path:'internal/dashboard', component: Dashboard, canActivate:[internalAuthGuard]},
+  {path:'internal/spaces',component: SpacesScreen, canActivate:[internalAuthGuard]},
+  {path:'internal/employees', component:EmployeesScreen, canActivate:[internalAuthGuard]},
   {path:'**', component: Error}
 
 ];

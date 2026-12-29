@@ -1,5 +1,6 @@
 package hoyjugas.DTO.Login;
 
+import hoyjugas.DTO.PasswordRules;
 import hoyjugas.Model.User;
 import hoyjugas.Enum.Role;
 import jakarta.validation.constraints.Email;
@@ -19,10 +20,11 @@ public class UserUpdateDTO {
     @Size(max = 100, message = "El email no puede superar los 100 caracteres")
     private String email;
 
-    @Size(min = 6, max = 100, message = "La contraseña debe tener entre 6 y 100 caracteres")
+    @Size(min = PasswordRules.MIN, max = PasswordRules.MAX, message = PasswordRules.SIZE_MESSAGE)
+    @Pattern(regexp = PasswordRules.REGEX, message = PasswordRules.REGEX_MESSAGE)
     private String password;
 
-    @Pattern(regexp = "^\\d{7,10}$", message = "El DNI debe tener entre 7 y 10 dígitos numéricos")
+    @Pattern(regexp = "^\\d{7,9}$", message = "El DNI debe tener entre 7 y 9 dígitos numéricos")
     private String dni;
 
     @Pattern(regexp = "^[0-9]{10}$", message = "El teléfono debe tener 10 dígitos numéricos")
@@ -32,6 +34,8 @@ public class UserUpdateDTO {
 
     private String newNewPassword;
 
+    @Size(min = PasswordRules.MIN, max = PasswordRules.MAX, message = PasswordRules.SIZE_MESSAGE)
+    @Pattern(regexp = PasswordRules.REGEX, message = PasswordRules.REGEX_MESSAGE)
     private String newPassword;
 
     private Role role;
@@ -42,7 +46,7 @@ public class UserUpdateDTO {
         if (this.email != null && !this.email.isBlank())
             user.setEmail(this.email.trim());
         if (this.phone != null && !this.phone.isBlank())
-            user.setPhone(this.phone.trim());
+            user.setPhone("+549" + this.phone.trim());
         if (this.dni != null && !this.dni.isBlank())
             user.setDni(this.dni);
         if (this.role != null && allowRoleChange)
