@@ -41,8 +41,6 @@ public class BookingReminderScheduler {
                 if (LocalDateTime.now().isAfter(sendAt)) {
                     if (booking.getBookingStatus() != BookingStatus.CONFIRMADO
                             || !booking.getStartDatetime().isAfter(LocalDateTime.now())) {
-                        // Turno cancelado o que ya empezo: no se manda. Se borra (y no se marca ERROR) para que
-                        // se pueda crear otro si la reserva se reactiva por un pago tardio.
                         bookingNotificationRepository.delete(notification);
                         continue;
                     }

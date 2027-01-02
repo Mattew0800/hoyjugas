@@ -26,9 +26,6 @@ import java.util.List;
 import static hoyjugas.Service.FormatUtils.formatAmount;
 import static hoyjugas.Service.FormatUtils.formatEnum;
 
-/**
- * Arma los datos de cada listado una sola vez; el formato (PDF o Excel) se resuelve despues.
- */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -81,7 +78,6 @@ public class ReportService {
     }
 
     public ReportTable products(ReportRequestDTO dto) {
-        // Sin paginar: el listado imprime todo lo que cumpla los filtros (la query ya ordena por nombre)
         List<ProductDetailDTO> products = productRepository.findAllWithFilters(
                         dto.getCategoryId(),
                         dto.getSupplierId(),
@@ -249,8 +245,6 @@ public class ReportService {
         return value == null || value.isBlank() ? "-" : value;
     }
 
-    // Los telefonos de proveedores se guardan sin prefijo (el +549 se agrega recien en el link de WhatsApp);
-    // en el listado se muestran con el mismo formato que los de clientes y empleados
     private static String arPhone(String phone) {
         if (phone == null || phone.isBlank()) {
             return "-";

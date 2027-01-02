@@ -57,7 +57,6 @@ public class MercadoPagoWebhookController {
             if (paymentId > 0) {
                 mpPaymentConfirmationService.confirmMpPaymentFromPaymentId(paymentId, rawPayload);
             } else {
-                // merchant_order y cualquier otro tipo: se ignora sin guardar nada en la base
                 log.info("Webhook ignorado (tipo sin acción o sin paymentId válido). Type: {}", type);
             }
             return ResponseEntity.ok().build();

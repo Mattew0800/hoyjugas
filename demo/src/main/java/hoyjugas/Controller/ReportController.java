@@ -20,10 +20,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Listados imprimibles (PDF A4) y descargables (Excel). El formato se elige en el body ("PDF" o "EXCEL").
- * Los comprobantes de un solo registro siguen en TicketController.
- */
 @RestController
 @RequestMapping("/reports")
 @RequiredArgsConstructor

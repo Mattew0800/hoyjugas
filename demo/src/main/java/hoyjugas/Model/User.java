@@ -26,7 +26,6 @@ public class User {
     @Column(nullable = false)
     private String name;
 
-    // null cuando la cuenta se creo con google/facebook y todavia no definio contraseña
     private String password;
 
     @Email(message = "El mail tiene que tener un formato correcto")

@@ -17,7 +17,6 @@ import java.util.Locale;
 @Service
 public class RateLimitService {
 
-    // El %s del mensaje se reemplaza por el tiempo de espera ("3 minutos", "unos segundos")
     public record Rule(int capacity, Duration period, String message) {}
 
     public static final Rule LOGIN_IP = new Rule(30, Duration.ofMinutes(15),
@@ -39,7 +38,6 @@ public class RateLimitService {
     public static final Rule BOOKING_USER = new Rule(10, Duration.ofMinutes(1),
             "Estás reservando demasiado rápido. Probá de nuevo en %s.");
 
-    // Los buckets inactivos se descartan solos
     private final Cache<String, Bucket> buckets = Caffeine.newBuilder()
             .expireAfterAccess(Duration.ofHours(2))
             .maximumSize(200_000)
@@ -52,7 +50,6 @@ public class RateLimitService {
                 .build());
     }
 
-    /** Gasta 1 intento; si no quedan, lanza 429. */
     public void consume(String key, Rule rule) {
         ConsumptionProbe probe = bucket(key, rule).tryConsumeAndReturnRemaining(1);
         if (!probe.isConsumed()) {
@@ -60,7 +57,6 @@ public class RateLimitService {
         }
     }
 
-    /** Verifica que queden intentos sin gastar ninguno (para contar solo los fallos). */
     public void assertAvailable(String key, Rule rule) {
         EstimationProbe probe = bucket(key, rule).estimateAbilityToConsume(1);
         if (!probe.canBeConsumed()) {

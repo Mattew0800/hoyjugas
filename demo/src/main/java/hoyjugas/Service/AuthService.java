@@ -32,15 +32,17 @@ public class AuthService {
     private final BCryptPasswordEncoder passwordEncoder;
     private final Key key;
     private final long jwtExpirationMs;
+    private final AccountBalanceService accountBalanceService;
     @Value("${app.cookie.secure:false}")
     private boolean cookieSecure;
 
-    public AuthService(UserRepository userRepository, UserIdentityRepository userIdentityRepository, Key key, BCryptPasswordEncoder passwordEncoder, @Value("${jwt.expiration}") long jwtExpirationMs) {
+    public AuthService(UserRepository userRepository, UserIdentityRepository userIdentityRepository, Key key, BCryptPasswordEncoder passwordEncoder, @Value("${jwt.expiration}") long jwtExpirationMs, AccountBalanceService accountBalanceService) {
         this.userRepository = userRepository;
         this.userIdentityRepository = userIdentityRepository;
         this.passwordEncoder = passwordEncoder;
         this.key = key;
         this.jwtExpirationMs = jwtExpirationMs;
+        this.accountBalanceService = accountBalanceService;
     }
 
     @Transactional(readOnly = true)
@@ -104,6 +106,10 @@ public class AuthService {
         if (user.getRole() == Role.EMPLOYEE) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "El usuario ya es empleado");
         }
+        if (user.getRole() == Role.ADMIN) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ese email pertenece a un administrador");
+        }
+        accountBalanceService.validateNoOpenAccount(user.getId());
         String rawPin = generateRawPin();
         user.setRole(Role.EMPLOYEE);
         user.setPin(passwordEncoder.encode(rawPin));
