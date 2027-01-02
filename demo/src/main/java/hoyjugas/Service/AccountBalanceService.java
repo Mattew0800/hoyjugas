@@ -2,6 +2,7 @@ package hoyjugas.Service;
 
 import hoyjugas.DTO.AccountBalance.AccountDebtBookingDTO;
 import hoyjugas.DTO.AccountBalance.AccountDebtDTO;
+import hoyjugas.DTO.AccountBalance.AccountPaymentDTO;
 import hoyjugas.DTO.AccountBalance.AccountTotalDebtDTO;
 import hoyjugas.DTO.AccountBalance.PayAccountRequestDTO;
 import hoyjugas.Enum.*;
@@ -11,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -19,6 +21,8 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
+import static hoyjugas.Service.FormatUtils.formatAmount;
 
 @Service
 @Slf4j
@@ -33,26 +37,26 @@ public class AccountBalanceService {
 
 
     @Transactional
-    public void toggleAccountClient(Long clientId) {
+    public void toggleAccountClient(Long clientId, Boolean enabled) {
         User client = getClientOrThrow(clientId);
-        client.setAccountClient(!client.getAccountClient());
+        client.setAccountClient(enabled != null ? enabled : !client.getAccountClient());
         userRepository.save(client);
     }
 
     @Transactional
-    public void toggleAccountBalance(Long bookingId) {
+    public void toggleAccountBalance(Long bookingId, Boolean enabled) {
         Booking b = bookingRepository.findById(bookingId).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Turno no encontrado"));
-        b.setAccountBalance(!b.getAccountBalance());
+        b.setAccountBalance(enabled != null ? enabled : !b.getAccountBalance());
         bookingRepository.save(b);
     }
 
     @Transactional
-    public void toggleRecurringAccountBalance(Long recurringBookingId) {
+    public void toggleRecurringAccountBalance(Long recurringBookingId, Boolean enabled) {
         List<Booking> future = bookingRepository
                 .findByRecurringBookingIdAndStartDatetimeAfterAndBookingStatusNot(
                         recurringBookingId, LocalDateTime.now(), BookingStatus.CANCELADO);
-        boolean newValue = future.stream().findFirst()
+        boolean newValue = enabled != null ? enabled : future.stream().findFirst()
                 .map(b -> !b.getAccountBalance()).orElse(true);
         future.forEach(b -> b.setAccountBalance(newValue));
         bookingRepository.saveAll(future);
@@ -69,9 +73,16 @@ public class AccountBalanceService {
                 client.getAccountClient(), total, pending);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public AccountDebtDTO pay(PayAccountRequestDTO dto, User employee) {
+        if (!dto.isPayTotal() && dto.getAmount() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ingresá el monto a cobrar");
+        }
+        userRepository.findByIdForUpdate(dto.getClientId());
         User client = getClientOrThrow(dto.getClientId());
+        if (isAlreadyRegistered(dto)) {
+            return getDebt(client.getId());
+        }
         List<Booking> bookings = bookingRepository.findFinishedAccountBookings(
                 client.getId(), BookingStatus.CANCELADO, LocalDateTime.now());
         Map<Booking, BigDecimal> pendingByBooking = new LinkedHashMap<>();
@@ -87,11 +98,21 @@ public class AccountBalanceService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "El cliente no tiene deuda");
         }
+        if (dto.getExpectedDebt() != null && dto.getExpectedDebt().compareTo(totalDebt) != 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "La deuda cambió, ahora es de $" + formatAmount(totalDebt) + ". Revisala antes de cobrar");
+        }
         BigDecimal amount = dto.isPayTotal() ? totalDebt : dto.getAmount();
         if (amount.compareTo(totalDebt) > 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "El monto no puede superar la deuda de $" + totalDebt);
         }
+        String transactionId = dto.getTransactionId() == null || dto.getTransactionId().isBlank()
+                ? null : dto.getTransactionId().trim();
+        if (transactionId != null && paymentRepository.findByTransactionId(transactionId).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ese número de transacción ya está registrado");
+        }
+        boolean first = true;
         BigDecimal left = amount;
         for (Map.Entry<Booking, BigDecimal> e : pendingByBooking.entrySet()) {
             if (left.signum() <= 0) break;
@@ -103,7 +124,12 @@ public class AccountBalanceService {
             p.setMethod(dto.getPaymentMethod());
             p.setAmount(toPay);
             p.setStatus(PaymentStatus.PAGADO);
-            p.setTransactionId(dto.getTransactionId());
+            if (first) {
+                p.setTransactionId(transactionId);
+            } else if (transactionId != null) {
+                p.setNotes("Pagado con la transacción " + transactionId);
+            }
+            first = false;
             p.setCollectedBy(employee);
             paymentRepository.save(p);
             b.setPaymentStatus(toPay.compareTo(e.getValue()) >= 0
@@ -116,6 +142,7 @@ public class AccountBalanceService {
         record.setAmount(amount);
         record.setPaymentMethod(dto.getPaymentMethod());
         record.setCollectedBy(employee);
+        record.setOperationId(dto.getOperationId());
         accountPaymentRepository.save(record);
         CashMovement movement = new CashMovement();
         movement.setReceiptNumber(String.format("REC-%08d", cashMovementRepository.count() + 1));
@@ -128,8 +155,46 @@ public class AccountBalanceService {
         return getDebt(client.getId());
     }
 
-    public List<AccountPayment> getPaymentHistory(Long clientId) {
-        return accountPaymentRepository.findByClientIdOrderByCreatedAtDesc(clientId);
+    private boolean isAlreadyRegistered(PayAccountRequestDTO dto) {
+        if (dto.getOperationId() == null) {
+            return false;
+        }
+        AccountPayment existing = accountPaymentRepository.findByOperationId(dto.getOperationId()).orElse(null);
+        if (existing == null) {
+            return false;
+        }
+        boolean sameData = existing.getClient().getId().equals(dto.getClientId())
+                && existing.getPaymentMethod() == dto.getPaymentMethod()
+                && (dto.isPayTotal() || existing.getAmount().compareTo(dto.getAmount()) == 0);
+        if (!sameData) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Esa operación ya se registró con otros datos, actualizá la pantalla");
+        }
+        return true;
+    }
+
+    @Transactional(readOnly = true)
+    public List<AccountPaymentDTO> getPaymentHistory(Long clientId) {
+        return accountPaymentRepository.findByClientIdOrderByCreatedAtDesc(clientId).stream()
+                .map(AccountPaymentDTO::fromEntity)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public void validateNoOpenAccount(Long clientId) {
+        BigDecimal debt = getTotalDebt(clientId).getTotalDebt();
+        if (debt.signum() > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "No se puede promover: el cliente debe $" + formatAmount(debt) + " en cuenta corriente");
+        }
+        boolean hasUpcoming = bookingRepository.findByClientIdOrderByStartDatetimeDesc(clientId).stream()
+                .anyMatch(b -> Boolean.TRUE.equals(b.getAccountBalance())
+                        && b.getBookingStatus() == BookingStatus.CONFIRMADO
+                        && b.getEndDatetime().isAfter(LocalDateTime.now()));
+        if (hasUpcoming) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "No se puede promover: el cliente tiene turnos pendientes en cuenta corriente");
+        }
     }
 
     private List<AccountDebtBookingDTO> pendingBookings(Long clientId) {

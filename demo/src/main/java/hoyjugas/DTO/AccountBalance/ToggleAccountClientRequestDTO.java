@@ -8,6 +8,7 @@ import lombok.Data;
 public class ToggleAccountClientRequestDTO {
     @NotNull
     private Long clientId;
+    private Boolean enabled;
     @NotBlank
     private String employeePin;
 }

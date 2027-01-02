@@ -31,6 +31,9 @@ public class AccountPayment {
     @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "collected_by", nullable = false)
     private User collectedBy;
 
+    @Column(unique = true, length = 36)
+    private String operationId;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 }

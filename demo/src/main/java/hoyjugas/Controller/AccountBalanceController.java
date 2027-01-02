@@ -2,11 +2,8 @@ package hoyjugas.Controller;
 
 import hoyjugas.Config.UserDetailsImpl;
 import hoyjugas.DTO.AccountBalance.*;
-import hoyjugas.DTO.Booking.BookingIdRequestDTO;
-import hoyjugas.DTO.RecurringBooking.RecurringBookingIdRequestDTO;
 import hoyjugas.DTO.User.ClientIdRequestDTO;
 import hoyjugas.Enum.PaymentType;
-import hoyjugas.Model.AccountPayment;
 import hoyjugas.Model.Payment;
 import hoyjugas.Model.User;
 import hoyjugas.Repository.PaymentRepository;
@@ -36,23 +33,23 @@ public class AccountBalanceController {
     @PreAuthorize("hasRole('EMPLOYEE')")
     public ResponseEntity<?> toggleClient(@Valid @RequestBody ToggleAccountClientRequestDTO dto) {
         userService.validateStaffPin(dto.getEmployeePin());
-        accountBalanceService.toggleAccountClient(dto.getClientId());
+        accountBalanceService.toggleAccountClient(dto.getClientId(), dto.getEnabled());
         return ResponseEntity.ok(Map.of("message", "Cuenta corriente del cliente actualizada"));
     }
 
     @PostMapping("/toggle-booking")
     @PreAuthorize("hasRole('EMPLOYEE')")
-    public ResponseEntity<?> toggleBooking(@Valid @RequestBody BookingIdRequestDTO dto) {
+    public ResponseEntity<?> toggleBooking(@Valid @RequestBody ToggleAccountBookingRequestDTO dto) {
         userService.validateStaffPin(dto.getEmployeePin());
-        accountBalanceService.toggleAccountBalance(dto.getId());
+        accountBalanceService.toggleAccountBalance(dto.getId(), dto.getEnabled());
         return ResponseEntity.ok(Map.of("message", "Estado de cuenta corriente actualizado"));
     }
 
     @PostMapping("/toggle-recurring")
     @PreAuthorize("hasRole('EMPLOYEE')")
-    public ResponseEntity<?> toggleRecurring(@Valid @RequestBody RecurringBookingIdRequestDTO dto) {
+    public ResponseEntity<?> toggleRecurring(@Valid @RequestBody ToggleAccountRecurringRequestDTO dto) {
         userService.validateStaffPin(dto.getEmployeePin());
-        accountBalanceService.toggleRecurringAccountBalance(dto.getRecurringBookingId());
+        accountBalanceService.toggleRecurringAccountBalance(dto.getRecurringBookingId(), dto.getEnabled());
         return ResponseEntity.ok(Map.of("message", "Cuenta corriente actualizada para los turnos futuros del ciclo"));
     }
 
@@ -71,7 +68,7 @@ public class AccountBalanceController {
 
     @PostMapping("/payment-history")
     @PreAuthorize("hasRole('EMPLOYEE')")
-    public ResponseEntity<List<AccountPayment>> history(@Valid @RequestBody ClientIdRequestDTO dto) {
+    public ResponseEntity<List<AccountPaymentDTO>> history(@Valid @RequestBody ClientIdRequestDTO dto) {
         return ResponseEntity.ok(accountBalanceService.getPaymentHistory(dto.getId()));
     }
 
