@@ -38,7 +38,7 @@ public class AccountBalanceService {
 
     @Transactional
     public void toggleAccountClient(Long clientId, Boolean enabled) {
-        User client = getClientOrThrow(clientId);
+        User client = lockClientOrThrow(clientId);
         client.setAccountClient(enabled != null ? enabled : !client.getAccountClient());
         userRepository.save(client);
     }
@@ -47,7 +47,11 @@ public class AccountBalanceService {
     public void toggleAccountBalance(Long bookingId, Boolean enabled) {
         Booking b = bookingRepository.findById(bookingId).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Turno no encontrado"));
-        b.setAccountBalance(enabled != null ? enabled : !b.getAccountBalance());
+        boolean newValue = enabled != null ? enabled : !b.getAccountBalance();
+        if (newValue) {
+            lockClientOrThrow(b.getClient().getId());
+        }
+        b.setAccountBalance(newValue);
         bookingRepository.save(b);
     }
 
@@ -58,6 +62,9 @@ public class AccountBalanceService {
                         recurringBookingId, LocalDateTime.now(), BookingStatus.CANCELADO);
         boolean newValue = enabled != null ? enabled : future.stream().findFirst()
                 .map(b -> !b.getAccountBalance()).orElse(true);
+        if (newValue && !future.isEmpty()) {
+            lockClientOrThrow(future.get(0).getClient().getId());
+        }
         future.forEach(b -> b.setAccountBalance(newValue));
         bookingRepository.saveAll(future);
     }
@@ -78,8 +85,7 @@ public class AccountBalanceService {
         if (!dto.isPayTotal() && dto.getAmount() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ingresá el monto a cobrar");
         }
-        userRepository.findByIdForUpdate(dto.getClientId());
-        User client = getClientOrThrow(dto.getClientId());
+        User client = lockClientOrThrow(dto.getClientId());
         if (isAlreadyRegistered(dto)) {
             return getDebt(client.getId());
         }
@@ -143,6 +149,7 @@ public class AccountBalanceService {
         record.setPaymentMethod(dto.getPaymentMethod());
         record.setCollectedBy(employee);
         record.setOperationId(dto.getOperationId());
+        record.setPayTotal(dto.isPayTotal());
         accountPaymentRepository.save(record);
         CashMovement movement = new CashMovement();
         movement.setReceiptNumber(String.format("REC-%08d", cashMovementRepository.count() + 1));
@@ -165,6 +172,7 @@ public class AccountBalanceService {
         }
         boolean sameData = existing.getClient().getId().equals(dto.getClientId())
                 && existing.getPaymentMethod() == dto.getPaymentMethod()
+                && existing.isPayTotal() == dto.isPayTotal()
                 && (dto.isPayTotal() || existing.getAmount().compareTo(dto.getAmount()) == 0);
         if (!sameData) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -215,6 +223,11 @@ public class AccountBalanceService {
         BigDecimal paid = paymentRepository.findTotalByBookingIdExcludingType(
                 b.getId(), PaymentType.DEVOLUCION, PaymentStatus.PAGADO);
         return b.getTotalAmount().subtract(paid).max(BigDecimal.ZERO);
+    }
+
+    private User lockClientOrThrow(Long id) {
+        userRepository.findByIdForUpdate(id);
+        return getClientOrThrow(id);
     }
 
     private User getClientOrThrow(Long id) {

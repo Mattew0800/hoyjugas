@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import java.security.Key;
@@ -88,20 +89,20 @@ public class AuthService {
         return new LoginResponseDTO(token, user.getEmail(), user.getName(),user.getRole().name(), user.isProfileComplete());
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public EmployeeCreatedDTO registerEmployee(RegisterRequestDTO request) {
-        Optional<User> existingUser = userRepository.findByEmail(request.getEmail());
-        if (existingUser.isPresent()) {
-            return promoteToEmployee(existingUser.get().getEmail());
+        if (userRepository.existsByEmail(request.getEmail())) {
+            return promoteToEmployee(request.getEmail());
         }
         String rawPin = generateRawPin();
         User user = createUser(request, Role.EMPLOYEE, true, rawPin);
         return new EmployeeCreatedDTO(user, rawPin);
     }
 
-    @Transactional
+    // Bloquea al cliente igual que las altas de turnos: si hay una en curso la espera y la ve al validar la cuenta
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public EmployeeCreatedDTO promoteToEmployee(String email) {
-        User user = userRepository.findByEmail(email)
+        User user = userRepository.findByEmailForUpdate(email)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Email no encontrado"));
         if (user.getRole() == Role.EMPLOYEE) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "El usuario ya es empleado");
@@ -245,6 +246,7 @@ public class AuthService {
                 .setSubject(user.getEmail())
                 .claim("name", user.getName())
                 .claim("role", user.getRole().name())
+                .claim("ver", user.getTokenVersion())
                 .setIssuedAt(new Date())
                 .signWith(key, SignatureAlgorithm.HS512);
         if (jwtExpirationMs > 0) {
@@ -296,6 +298,7 @@ public class AuthService {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "La contraseña nueva no puede ser igual a la actual");
             }
             employee.setPassword(passwordEncoder.encode(password));
+            employee.revokeSessions();
         }
         if (dto.getName() != null) employee.setName(dto.getName());
         String formattedPhone="+549" + dto.getPhone();

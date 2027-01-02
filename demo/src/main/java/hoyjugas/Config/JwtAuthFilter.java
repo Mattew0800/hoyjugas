@@ -46,10 +46,12 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
                 String email = claims.getSubject();
                 String role = (String) claims.get("role");
+                Integer versionClaim = claims.get("ver", Integer.class);
+                int tokenVersion = versionClaim != null ? versionClaim : 0;
 
                 if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                     userService.findByEmail(email).ifPresent(user -> {
-                        if (!user.isEnabled())return;
+                        if (!user.isEnabled() || tokenVersion != user.getTokenVersion()) return;
                         var userDetails = new UserDetailsImpl(
                                 user.getId(),
                                 user.getEmail(),

@@ -95,6 +95,10 @@ public class MpPaymentConfirmationService extends BaseBookingService {
             audit.setRawWebhookPayload(rawPayload);
             mpPaymentAuditRepository.save(audit);
         });
+        if (isRegisteredInAnotherBooking(mpPayment, booking)) {
+            updateAuditStatus(mpPayment);
+            return;
+        }
         if ("refunded".equalsIgnoreCase(mpPayment.getStatus())) {
             processRefund(mpPayment, booking);
             updateAuditStatus(mpPayment);
@@ -109,8 +113,8 @@ public class MpPaymentConfirmationService extends BaseBookingService {
         }
     }
 
-    // Reserva a la que apunta el pago, o null si la referencia no es nuestra. Toma el lock del espacio, asi los webhooks
-    // de una misma reserva se procesan de a uno y cada uno ve lo que guardo el anterior.
+    // Reserva a la que apunta el pago, o null si la referencia no es nuestra. Toma los locks del espacio y del cliente
+    // antes de cargarla, asi los webhooks de un mismo cliente se procesan de a uno y cada uno ve lo que guardo el anterior.
     // En null no se lanza error: MP reintentaria el webhook durante dias.
     private Booking findBookingAndLock(Payment mpPayment) {
         String externalRef = mpPayment.getExternalReference();
@@ -121,15 +125,32 @@ public class MpPaymentConfirmationService extends BaseBookingService {
             log.warn("Pago MP {} ignorado: external_reference '{}' no es una reserva.", mpPayment.getId(), externalRef);
             return null;
         }
-        Booking booking = bookingRepository.findById(bookingId).orElse(null);
-        if (booking == null) {
+        Long spaceId = bookingRepository.findSpaceIdById(bookingId).orElse(null);
+        Long clientId = bookingRepository.findClientIdById(bookingId).orElse(null);
+        if (spaceId == null || clientId == null) {
             log.warn("Pago MP {} ({}) por ${} pero no existe la reserva {}. Revisar a mano en el panel de MP.",
                     mpPayment.getId(), mpPayment.getStatus(), mpPayment.getTransactionAmount(), bookingId);
             return null;
         }
-        spaceRepository.findByIdForUpdate(booking.getSpace().getId())
+        spaceRepository.findByIdForUpdate(spaceId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Espacio no encontrado"));
-        return booking;
+        lockClientOrThrow(clientId);
+        return bookingRepository.findById(bookingId).orElse(null);
+    }
+
+    // El numero de transaccion tambien lo cargan a mano los empleados. Si el de este pago ya figura en otra reserva no
+    // se toca ninguna de las dos: no hay forma de saber cual de los dos datos esta mal.
+    private boolean isRegisteredInAnotherBooking(Payment mpPayment, Booking booking) {
+        Booking registeredIn = paymentRepository.findByTransactionId(String.valueOf(mpPayment.getId()))
+                .map(hoyjugas.Model.Payment::getBooking)
+                .orElse(null);
+        if (registeredIn == null || registeredIn.getId().equals(booking.getId())) {
+            return false;
+        }
+        log.error("REVISAR A MANO: el pago MP {} ({}) de ${} es de la reserva {}, pero ese número de transacción está cargado en la reserva {}. No se modificó ninguna.",
+                mpPayment.getId(), mpPayment.getStatus(), mpPayment.getTransactionAmount(),
+                booking.getBookingNumber(), registeredIn.getBookingNumber());
+        return true;
     }
 
     private String getExternalReference(Payment mpPayment) {

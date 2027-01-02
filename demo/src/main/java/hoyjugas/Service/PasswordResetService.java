@@ -5,6 +5,7 @@ import hoyjugas.Model.User;
 import hoyjugas.Repository.PasswordResetTokenRepository;
 import hoyjugas.Repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -24,6 +25,9 @@ public class PasswordResetService {
     private final GmailService gmailService;
     private final PasswordEncoder passwordEncoder;
 
+    @Value("${app.frontend.url}")
+    private String frontendUrl;
+
     @Transactional
     public void sendResetLink(String email)  {
         Optional<User> userOpt = userRepository.findByEmail(email);
@@ -37,7 +41,7 @@ public class PasswordResetService {
         resetToken.setExpiryDate(LocalDateTime.now().plusMinutes(30));
         resetToken.setUsed(false);
         tokenRepository.save(resetToken);
-        String link = "http://localhost:4200/reset-password?token=" + token;
+        String link = frontendUrl + "/reset-password?token=" + token;
         try{
            gmailService.sendPasswordResetEmail(user.getEmail(), link);
         }catch (Exception e){
@@ -60,6 +64,7 @@ public class PasswordResetService {
         }
         User user = resetToken.getUser();
         user.setPassword(passwordEncoder.encode(newPassword));
+        user.revokeSessions();
         userRepository.save(user);
         resetToken.setUsed(true);
         tokenRepository.save(resetToken);

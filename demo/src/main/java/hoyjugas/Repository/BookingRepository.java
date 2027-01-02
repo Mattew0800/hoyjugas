@@ -33,6 +33,12 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     );
     Optional<Booking> findFirstByRescheduledFromIdOrderByIdDesc(Long originalBookingId);
 
+    @Query("SELECT b.space.id FROM Booking b WHERE b.id = :id")
+    Optional<Long> findSpaceIdById(@Param("id") Long id);
+
+    @Query("SELECT b.client.id FROM Booking b WHERE b.id = :id")
+    Optional<Long> findClientIdById(@Param("id") Long id);
+
     @Modifying (clearAutomatically = true)
     @Query("UPDATE Booking b SET b.bookingNumber = :bookingNumber WHERE b.id = :id")
     void updateBookingNumber(@Param("id") Long id, @Param("bookingNumber") String bookingNumber);

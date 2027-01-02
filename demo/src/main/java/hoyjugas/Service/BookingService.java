@@ -149,8 +149,9 @@ public class BookingService extends BaseBookingService {
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public BookingResponseDTO createBookingByEmployee(EmployeeBookingRequestDTO dto, User employee) {
-        User client = getClientOrThrow(dto.getClientId());
         Space space = lockActiveSpaceOrThrow(dto.getSpaceId());
+        lockClientOrThrow(dto.getClientId());
+        User client = getClientOrThrow(dto.getClientId());
         boolean onAccount = Boolean.TRUE.equals(client.getAccountClient())
                 || Boolean.TRUE.equals(dto.getAccountBalance());
         if (!onAccount && dto.getPaymentMethod() == null) {
@@ -414,6 +415,11 @@ public class BookingService extends BaseBookingService {
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public BookingResponseDTO rescheduleBooking(RescheduleBookingRequestDTO dto, User employee) {
+        Long clientId = bookingRepository.findClientIdById(dto.getOriginalBookingId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Turno no encontrado"));
+        // El turno y lo pagado se leen recien con los locks tomados, para no transferir credito ya devuelto por MP
+        Space space = lockActiveSpaceOrThrow(dto.getSpaceId());
+        lockClientOrThrow(clientId);
         Booking original = getBookingOrThrow(dto.getOriginalBookingId());
         if (original.getBookingStatus().equals(BookingStatus.FINALIZADO)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -444,7 +450,6 @@ public class BookingService extends BaseBookingService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "No se puede reprogramar una reserva web sin pagos registrados");
         }
-        Space space = lockActiveSpaceOrThrow(dto.getSpaceId());
         int slots = original.getSlots() != null ? original.getSlots() : 1;
         LocalDateTime endDatetime = dto.getStartDatetime().plusMinutes(space.getSlotDuration() * slots);
         if (bookingRepository.existsActiveBookingInSlot(
