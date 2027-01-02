@@ -75,6 +75,14 @@ public abstract class BaseBookingService{
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Espacio no encontrado"));
     }
 
+    // El credito de un turno reprogramado se mueve entre turnos del mismo cliente, que pueden estar en espacios
+    // distintos: quien lo lee o lo descuenta toma antes este lock. Las altas de turnos tambien, para no cruzarse con la
+    // promocion del cliente a empleado. Va siempre despues del lock del espacio.
+    protected void lockClientOrThrow(Long clientId) {
+        userRepository.findByIdForUpdate(clientId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado"));
+    }
+
     protected Payment buildPayment(Booking booking, PaymentMethod method,
                                    BigDecimal amount, String transactionId,
                                    User employee, PaymentType type) {

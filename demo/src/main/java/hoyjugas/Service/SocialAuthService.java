@@ -150,8 +150,9 @@ public class SocialAuthService {
             // Empleados y admins la conservan: esas cuentas las da de alta el complejo.
             if (user.getRole() == Role.USER && user.hasPassword()) {
                 user.setPassword(null);
+                user.revokeSessions();
                 user = userRepository.save(user);
-                log.info("Usuario {} vinculó {}: se anuló la contraseña previa.", user.getId(), provider.getDisplayName());
+                log.info("Usuario {} vinculó {}: se anularon la contraseña previa y las sesiones abiertas.", user.getId(), provider.getDisplayName());
             }
         } else {
             user = userRepository.save(User.fromSocialLogin(resolveName(profile), profile.email()));

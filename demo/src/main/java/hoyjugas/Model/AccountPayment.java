@@ -34,6 +34,9 @@ public class AccountPayment {
     @Column(unique = true, length = 36)
     private String operationId;
 
+    @Column(nullable = false, columnDefinition = "BOOLEAN NOT NULL DEFAULT FALSE")
+    private boolean payTotal;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 }

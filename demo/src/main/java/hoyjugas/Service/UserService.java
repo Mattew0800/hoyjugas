@@ -44,9 +44,10 @@ public class UserService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
         validateRoleChange(me, dto);
         String oldEmail = me.getEmail();
+        int oldTokenVersion = me.getTokenVersion();
         User updated = updateUser(me.getId(), dto, false);
         UserResponseDTO response = UserResponseDTO.fromEntity(updated,false );
-        if (!updated.getEmail().equals(oldEmail)) {
+        if (!updated.getEmail().equals(oldEmail) || updated.getTokenVersion() != oldTokenVersion) {
             String newToken = authService.generateToken(updated);
             response.setToken(newToken);
         }
@@ -130,6 +131,7 @@ public class UserService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La nueva contraseña no puede ser igual a la actual.");
         }
         user.setPassword(passwordEncoder.encode(dto.getNewPassword()));
+        user.revokeSessions();
     }
 
     private boolean notBlank(String value) {

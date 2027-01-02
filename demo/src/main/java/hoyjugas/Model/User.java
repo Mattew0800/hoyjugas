@@ -60,6 +60,14 @@ public class User {
 
     private boolean enabled;
 
+    @Column(nullable = false, columnDefinition = "INT NOT NULL DEFAULT 0")
+    private int tokenVersion;
+
+    // Cada token lleva la version con la que se emitio: al subirla dejan de valer todas las sesiones abiertas
+    public void revokeSessions() {
+        tokenVersion++;
+    }
+
     public static User fromSocialLogin(String name, String email) {
         User user = new User();
         user.setName(name);

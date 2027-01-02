@@ -55,8 +55,9 @@ public class RecurringBookingService extends BaseBookingService{
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public RecurringBookingResponseDTO createRecurringBooking(RecurringBookingRequestDTO dto, User employee) {
-        User client = getClientOrThrow(dto.getClientId());
         Space space = lockActiveSpaceOrThrow(dto.getSpaceId());
+        lockClientOrThrow(dto.getClientId());
+        User client = getClientOrThrow(dto.getClientId());
         SystemConfig config = getSystemConfig();
         boolean onAccount = dto.getAccountBalance() != null
                 ? dto.getAccountBalance()
